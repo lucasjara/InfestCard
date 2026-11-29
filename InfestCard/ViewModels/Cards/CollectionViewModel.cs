@@ -175,6 +175,20 @@ public partial class CollectionViewModel : BaseViewModel
                     Icon = "filter_pokemon.svg"
                 },
 
+                "witcher3" => new CardTypeFilter
+                {
+                    Type = type,
+                    Label = "Witcher 3",
+                    Icon = "filter_witcher3.svg"
+                },
+
+                "harrypotter" => new CardTypeFilter
+                {
+                    Type = type,
+                    Label = "Harry Potter",
+                    Icon = "filter_harrypotter.svg"
+                },
+
                 "personal" => new CardTypeFilter
                 {
                     Type = type,

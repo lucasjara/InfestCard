@@ -7,15 +7,25 @@ namespace InfestCard;
 
 public partial class App : Application
 {
-    private readonly CollectionPage _CollectionPage;
-    private readonly HomePage? _homePage;
-    private readonly Page? _startPage;
-
+    private readonly CollectionPage _collectionPage;
+    private readonly Page _startPage;
 
     public App(IServiceProvider services)
     {
         InitializeComponent();
-        _startPage = services.GetRequiredService<WelcomePage>();
+
+        // Check if user previously chose guest mode
+        var isGuest = Preferences.Get("is_guest", false);
+
+        if (isGuest)
+        {
+            _collectionPage = services.GetRequiredService<CollectionPage>();
+            _startPage = _collectionPage;
+        }
+        else
+        {
+            _startPage = services.GetRequiredService<WelcomePage>();
+        }
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

@@ -121,6 +121,39 @@ namespace InfestCard.Converters
                 };
 
         // ==========================================
+        // CATEGORÍAS WITCHER 3
+        // ==========================================
+
+        private static readonly Dictionary<string, CategoryStyle>
+            Witcher3Categories =
+                new(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["witcher"] = CreateStyle("BRUJO", "#eab308"),
+                    ["main_character"] = CreateStyle("PRINCIPAL", "#a855f7"),
+                    ["secondary_character"] = CreateStyle("SECUNDARIO", "#0ea5e9"),
+                    ["sorceress"] = CreateStyle("HECHICERA", "#ec4899"),
+                    ["monster"] = CreateStyle("MONSTRUO", "#ef4444"),
+                    ["antagonist"] = CreateStyle("ANTAGONISTA", "#dc2626"),
+                    ["noble"] = CreateStyle("NOBLE", "#f59e0b"),
+                    ["soldier"] = CreateStyle("SOLDADO", "#64748b"),
+                    ["merchant"] = CreateStyle("MERCADER", "#22c55e")
+                };
+
+        // ==========================================
+        // CATEGORÍAS HARRY POTTER
+        // ==========================================
+
+        private static readonly Dictionary<string, CategoryStyle>
+            HarryPotterCategories =
+                new(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["gryffindor"] = CreateStyle("GRYFFINDOR", "#ae0001"),
+                    ["slytherin"] = CreateStyle("SLYTHERIN", "#2a623d"),
+                    ["ravenclaw"] = CreateStyle("RAVENCLAW", "#222f5b"),
+                    ["hufflepuff"] = CreateStyle("HUFFLEPUFF", "#ecb939")
+                };
+
+        // ==========================================
         // CONVERTER: OBTENER COLOR AUTOMÁTICAMENTE
         // ==========================================
 
@@ -201,6 +234,14 @@ namespace InfestCard.Converters
                 "dragon-ball" => DragonBallCategories,
 
                 "minecraft" => MinecraftCategories,
+
+                "witcher3" or
+                "witcher_3" or
+                "witcher-3" => Witcher3Categories,
+
+                "harrypotter" or
+                "harry_potter" or
+                "harry-potter" => HarryPotterCategories,
 
                 _ => MagicCategories
             };

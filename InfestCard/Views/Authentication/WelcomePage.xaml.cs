@@ -21,6 +21,9 @@ public partial class WelcomePage : ContentPage
 
         try
         {
+            // Save the guest choice so next time we skip WelcomePage
+            Preferences.Set("is_guest", true);
+
             NavigationPage.SetHasNavigationBar(
                 _collectionPage,
                 false

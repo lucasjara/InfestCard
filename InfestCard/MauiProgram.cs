@@ -6,7 +6,9 @@ using InfestCard.Configuration;
 using InfestCard.Data;
 using InfestCard.Data.Repositories;
 using InfestCard.Services.Implementations;
+using InfestCard.Services.Implementations.Authentication;
 using InfestCard.Services.Interfaces;
+using InfestCard.Services.Interfaces.Authentication;
 using InfestCard.ViewModels;
 using InfestCard.ViewModels.Events;
 using InfestCard.Views;
@@ -14,6 +16,7 @@ using InfestCard.Views.Events;
 using InfestCard.Views.Home;
 using InfestCard.Views.Authentication;
 using Microsoft.Extensions.Logging;
+using System.Security.Cryptography.X509Certificates;
 using ZXing.Net.Maui.Controls;
 
 namespace InfestCard
@@ -43,12 +46,53 @@ namespace InfestCard
             builder.Services.AddSingleton<ICardStorageService, CardStorageService>();
 
             // API
-            builder.Services.AddSingleton(new ApiOptions
+            var apiOptions = new ApiOptions
             {
-                BaseUrl = string.Empty
-            });
+                BaseUrl = string.Empty,
+                CertificatePins = new Dictionary<string, string>
+                {
+                    // Example: { "api.infestcard.com", "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" }
+                }
+            };
+            builder.Services.AddSingleton(apiOptions);
 
-            builder.Services.AddSingleton(new HttpClient());
+            builder.Services.AddSingleton(sp =>
+            {
+                var options = sp.GetRequiredService<ApiOptions>();
+                var handler = new HttpClientHandler
+                {
+                    AllowAutoRedirect = false,
+                    MaxConnectionsPerServer = 10
+                };
+
+                if (options.CertificatePins.Count > 0)
+                {
+                    handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) =>
+                    {
+                        if (cert == null || message.RequestUri == null)
+                        {
+                            return errors == System.Net.Security.SslPolicyErrors.None;
+                        }
+
+                        var host = message.RequestUri.Host;
+                        if (options.CertificatePins.TryGetValue(host, out var expectedPin))
+                        {
+                            var actualPin = GetPublicKeyPin(cert);
+                            return string.Equals(actualPin, expectedPin, StringComparison.OrdinalIgnoreCase);
+                        }
+
+                        return errors == System.Net.Security.SslPolicyErrors.None;
+                    };
+                }
+
+                var client = new HttpClient(handler)
+                {
+                    Timeout = TimeSpan.FromSeconds(10),
+                    MaxResponseContentBufferSize = 5 * 1024 * 1024
+                };
+
+                return client;
+            });
             builder.Services.AddSingleton<ICardApiService, CardApiService>();
 
             // Images
@@ -126,6 +170,7 @@ namespace InfestCard
             builder.Services.AddTransient<HomeViewModel>();
             builder.Services.AddSingleton<HomePage>();
             // Authentication
+            builder.Services.AddSingleton<IAuthService, AuthService>();
             //builder.Services.AddTransient<WelcomeViewModel>();
             builder.Services.AddTransient<WelcomePage>();
 
@@ -134,6 +179,14 @@ namespace InfestCard
 #endif
 
             return builder.Build();
+        }
+
+        private static string GetPublicKeyPin(X509Certificate2 cert)
+        {
+            using var sha256 = System.Security.Cryptography.SHA256.Create();
+            var publicKey = cert.GetPublicKey();
+            var hash = sha256.ComputeHash(publicKey);
+            return $"sha256/{Convert.ToBase64String(hash)}";
         }
     }
 }

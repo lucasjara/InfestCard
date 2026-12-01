@@ -7,6 +7,7 @@ namespace InfestCard.Services.Implementations;
 
 public sealed class CardApiService(ApiOptions options) : ICardApiService
 {
+    private const int MaxQrPayloadSize = 4096;
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
     {
         PropertyNameCaseInsensitive = true
@@ -17,6 +18,12 @@ public sealed class CardApiService(ApiOptions options) : ICardApiService
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(qrPayload);
+
+        if (qrPayload.Length > MaxQrPayloadSize)
+        {
+            throw new InvalidDataException($"El payload del QR excede el tamaño máximo permitido de {MaxQrPayloadSize} caracteres");
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
 
         CardApiResponse? response;

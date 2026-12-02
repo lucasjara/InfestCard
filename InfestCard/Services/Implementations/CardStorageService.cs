@@ -19,7 +19,7 @@ public sealed class CardStorageService(ICardRepository cardRepository) : ICardSt
         return entity is null ? null : MapToModel(entity);
     }
 
-    public Task SaveCardAsync(Card card, CancellationToken cancellationToken = default)
+    public async Task SaveCardAsync(Card card, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentException.ThrowIfNullOrWhiteSpace(card.Id);
@@ -29,8 +29,32 @@ public sealed class CardStorageService(ICardRepository cardRepository) : ICardSt
             throw new ArgumentOutOfRangeException(nameof(card), "La cantidad de la carta no puede ser negativa.");
         }
 
-        return cardRepository.UpsertAsync(MapToEntity(card), cancellationToken);
+        var entity = MapToEntity(card);
+        var existingCard = await cardRepository.GetByIdAsync(
+            card.Id,
+            cancellationToken);
+
+        if (existingCard is not null)
+        {
+            entity.IsFavorite = existingCard.IsFavorite;
+        }
+
+        await cardRepository.UpsertAsync(entity, cancellationToken);
     }
+
+    public Task SetFavoriteAsync(
+        string id,
+        bool isFavorite,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        return cardRepository.SetFavoriteAsync(
+            id,
+            isFavorite,
+            cancellationToken);
+    }
+
     public Task DeleteCardAsync(string id, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -50,7 +74,8 @@ public sealed class CardStorageService(ICardRepository cardRepository) : ICardSt
         ImageUrl = entity.ImageUrl,
         CreatedAt = entity.CreatedAt,
         LocalImagePath = entity.LocalImagePath,
-        Quantity = entity.Quantity
+        Quantity = entity.Quantity,
+        IsFavorite = entity.IsFavorite
     };
 
     private static CardEntity MapToEntity(Card card) => new()
@@ -65,6 +90,7 @@ public sealed class CardStorageService(ICardRepository cardRepository) : ICardSt
         ImageUrl = card.ImageUrl,
         CreatedAt = card.CreatedAt,
         LocalImagePath = card.LocalImagePath,
-        Quantity = card.Quantity
+        Quantity = card.Quantity,
+        IsFavorite = card.IsFavorite
     };
 }

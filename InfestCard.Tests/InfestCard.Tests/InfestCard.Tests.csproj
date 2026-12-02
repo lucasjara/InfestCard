@@ -18,5 +18,10 @@
   <ItemGroup>
     <Compile Include="..\..\InfestCard\ViewModels\BaseViewModel.cs" Link="BaseViewModel.cs" />
     <Compile Include="..\..\InfestCard\ViewModels\Events\BaseListViewModel.cs" Link="BaseListViewModel.cs" />
+    <Compile Include="..\..\InfestCard\Models\Card.cs" Link="Card.cs" />
+    <Compile Include="..\..\InfestCard\Models\CardTypeFilter.cs" Link="CardTypeFilter.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\ICardStorageService.cs" Link="ICardStorageService.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\IAppNavigationService.cs" Link="IAppNavigationService.cs" />
+    <Compile Include="..\..\InfestCard\ViewModels\Cards\CollectionViewModel.cs" Link="CollectionViewModel.cs" />
   </ItemGroup>
 </Project>

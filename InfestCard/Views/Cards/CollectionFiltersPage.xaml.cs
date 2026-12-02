@@ -26,6 +26,8 @@ public partial class CollectionFiltersPage : ContentPage
                 IsSelected = viewModel.SelectedTypes.Contains(filter.Type)
             });
         }
+
+        FavoritesOnlyCheckBox.IsChecked = viewModel.FavoritesOnly;
         BindingContext = this;
     }
 
@@ -36,7 +38,9 @@ public partial class CollectionFiltersPage : ContentPage
             .Select(filter => filter.Type)
             .ToList();
 
-        viewModel.ApplyTypeFilters(selectedTypes);
+        viewModel.ApplyTypeFilters(
+            selectedTypes,
+            FavoritesOnlyCheckBox.IsChecked);
 
         await Navigation.PopModalAsync();
     }
@@ -45,6 +49,8 @@ public partial class CollectionFiltersPage : ContentPage
     {
         foreach (var filter in FilterOptions)
             filter.IsSelected = false;
+
+        FavoritesOnlyCheckBox.IsChecked = false;
     }
 
     private async void OnCancelClicked(object? sender, EventArgs e)

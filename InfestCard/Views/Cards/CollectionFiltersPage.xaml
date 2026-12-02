@@ -9,7 +9,7 @@
              BackgroundColor="{StaticResource BackgroundColor}">
 
     <Grid Padding="20"
-          RowDefinitions="Auto,Auto,*,Auto"
+          RowDefinitions="Auto,Auto,Auto,*,Auto"
           RowSpacing="18">
 
         <!-- ENCABEZADO -->
@@ -45,8 +45,36 @@
 
         </Grid>
 
+        <Border Grid.Row="1"
+                BackgroundColor="#252536"
+                Stroke="#414155"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                Padding="14,8">
+
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="12">
+
+                <Label
+                    Text="Mostrar solo favoritas"
+                    TextColor="White"
+                    FontSize="14"
+                    FontAttributes="Bold"
+                    VerticalOptions="Center" />
+
+                <CheckBox
+                    x:Name="FavoritesOnlyCheckBox"
+                    Grid.Column="1"
+                    Color="#FBBF24"
+                    VerticalOptions="Center"
+                    HorizontalOptions="End" />
+
+            </Grid>
+
+        </Border>
+
         <!-- INFORMACIÓN -->
-        <Grid Grid.Row="1"
+        <Grid Grid.Row="2"
               ColumnDefinitions="*,Auto"
               VerticalOptions="Center">
 
@@ -70,7 +98,7 @@
 
         <!-- LISTA DE CATEGORÍAS -->
         <CollectionView
-            Grid.Row="2"
+            Grid.Row="3"
             ItemsSource="{Binding FilterOptions}"
             SelectionMode="None">
 
@@ -136,7 +164,7 @@
         </CollectionView>
 
         <!-- ACCIONES -->
-        <Grid Grid.Row="3"
+        <Grid Grid.Row="4"
               ColumnDefinitions="*,*"
               ColumnSpacing="12">
 

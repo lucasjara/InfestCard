@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:InfestCard.ViewModels.Albums"
+             x:Class="InfestCard.Views.Albums.PokemonAlbumPage"
+             x:DataType="vm:PokemonAlbumViewModel"
+             Title="Álbum Pokémon"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource BackgroundColor}">
+
+    <Grid Padding="10"
+          RowDefinitions="Auto,*"
+          RowSpacing="14">
+
+        <VerticalStackLayout Grid.Row="0"
+                             Spacing="4">
+
+            <Label
+                Text="ÁLBUM POKÉMON"
+                Style="{StaticResource BrandTitle}" />
+
+            <Label
+                Text="{Binding ProgressLabel}"
+                Style="{StaticResource SecondaryText}" />
+
+            <SearchBar
+                Placeholder="Buscar Pokémon"
+                Text="{Binding SearchText, Mode=TwoWay}"
+                BackgroundColor="#252536"
+                TextColor="White"
+                PlaceholderColor="#A1A1AA"
+                CancelButtonColor="#C084FC"
+                HeightRequest="44" />
+
+            <!-- FILTRO ELEGANTE -->
+            <Border
+                BackgroundColor="#252536"
+                Stroke="#A855F7"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                HeightRequest="48">
+
+                <Grid ColumnDefinitions="Auto,*,Auto"
+                      Padding="12,0"
+                      ColumnSpacing="10">
+
+                    <Image
+                        Source="filter_icon.png"
+                        WidthRequest="20"
+                        HeightRequest="20"
+                        VerticalOptions="Center" />
+
+                    <VerticalStackLayout
+                        Grid.Column="1"
+                        VerticalOptions="Center"
+                        Spacing="1">
+
+                        <Label
+                            Text="Filtrar por generación"
+                            TextColor="White"
+                            FontSize="13"
+                            FontAttributes="Bold" />
+
+                        <Label
+                            Text="{Binding SelectedGenerationLabel}"
+                            TextColor="#C084FC"
+                            FontSize="10"
+                            LineBreakMode="TailTruncation" />
+
+                    </VerticalStackLayout>
+
+                    <Image
+                        Grid.Column="2"
+                        Source="chevron_down.svg"
+                        WidthRequest="16"
+                        HeightRequest="16"
+                        VerticalOptions="Center" />
+
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer
+                            Tapped="OnOpenFiltersTapped" />
+                    </Grid.GestureRecognizers>
+
+                </Grid>
+            </Border>
+
+            <Label
+                Text="{Binding ErrorMessage}"
+                TextColor="#FCA5A5"
+                FontSize="12" />
+
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="1">
+
+            <CollectionView
+                ItemsSource="{Binding Pokemon}"
+                SelectionMode="None"
+                HorizontalOptions="Fill"
+                VerticalOptions="Fill">
+
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout
+                        Orientation="Vertical"
+                        Span="3"
+                        HorizontalItemSpacing="8"
+                        VerticalItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.EmptyView>
+                    <Label
+                        Text="No hay Pokémon para mostrar"
+                        TextColor="#A1A1AA"
+                        FontSize="14"
+                        HorizontalTextAlignment="Center"
+                        VerticalTextAlignment="Center"
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Fill" />
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PokemonAlbumItem">
+                        <Border
+                            BackgroundColor="{StaticResource SurfaceColor}"
+                            Stroke="#343444"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 14"
+                            Padding="6"
+                            WidthRequest="100"
+                            HeightRequest="130">
+
+                            <Grid RowDefinitions="92,Auto"
+                                  RowSpacing="6">
+
+                                <Image
+                                    Source="{Binding ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                    Aspect="AspectFit">
+                                    <Image.Triggers>
+                                        <DataTrigger TargetType="Image"
+                                                     Binding="{Binding IsOwned}"
+                                                     Value="False">
+                                            <Setter Property="Opacity" Value="0.18" />
+                                        </DataTrigger>
+                                    </Image.Triggers>
+                                </Image>
+
+                                <Label
+                                    Grid.Row="1"
+                                    Text="{Binding DisplayName}"
+                                    TextColor="White"
+                                    FontSize="11"
+                                    FontAttributes="Bold"
+                                    MaxLines="2"
+                                    LineBreakMode="TailTruncation"
+                                    HorizontalTextAlignment="Center" />
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+            </CollectionView>
+
+            <ActivityIndicator
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}"
+                Color="#C084FC"
+                HorizontalOptions="Center"
+                VerticalOptions="Center" />
+
+            <Button
+                Text="Reintentar"
+                Command="{Binding LoadCommand}"
+                IsVisible="{Binding HasError}"
+                HorizontalOptions="Center"
+                VerticalOptions="End"
+                Margin="0,0,0,12" />
+
+        </Grid>
+    </Grid>
+</ContentPage>

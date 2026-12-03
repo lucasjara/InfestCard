@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:InfestCard.ViewModels.Albums"
+             x:Class="InfestCard.Views.Albums.AlbumsPage"
+             x:DataType="vm:AlbumsViewModel"
+             Title="Álbumes"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource BackgroundColor}">
+
+    <VerticalStackLayout Padding="20"
+                         Spacing="18">
+
+        <VerticalStackLayout Spacing="4">
+            <Label
+                Text="ÁLBUMES"
+                Style="{StaticResource BrandTitle}" />
+
+            <Label
+                Text="Elige un álbum para revisar tu colección."
+                Style="{StaticResource SecondaryText}" />
+        </VerticalStackLayout>
+
+        <Border BackgroundColor="{StaticResource SurfaceColor}"
+                Stroke="#763BFF"
+                StrokeThickness="1.5"
+                StrokeShape="RoundRectangle 18"
+                Padding="16">
+
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding OpenPokemonAlbumCommand}" />
+            </Border.GestureRecognizers>
+
+            <Grid ColumnDefinitions="64,*,Auto"
+                  ColumnSpacing="14">
+
+                <Image
+                    Source="filter_pokemon.svg"
+                    WidthRequest="52"
+                    HeightRequest="52"
+                    Aspect="AspectFit"
+                    VerticalOptions="Center" />
+
+                <VerticalStackLayout Grid.Column="1"
+                                     Spacing="4"
+                                     VerticalOptions="Center">
+
+                    <Label
+                        Text="Pokémon"
+                        TextColor="White"
+                        FontSize="18"
+                        FontAttributes="Bold" />
+
+                    <Label
+                        Text="Pokédex nacional · 1.025 especies"
+                        TextColor="#A5A5B5"
+                        FontSize="12" />
+
+                </VerticalStackLayout>
+
+                <Label
+                    Grid.Column="2"
+                    Text="›"
+                    TextColor="#C084FC"
+                    FontSize="30"
+                    VerticalOptions="Center" />
+
+            </Grid>
+        </Border>
+
+    </VerticalStackLayout>
+</ContentPage>

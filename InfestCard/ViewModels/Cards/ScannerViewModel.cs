@@ -63,7 +63,7 @@ public partial class ScannerViewModel : BaseViewModel
             $"[INFESTCard][QR] Procesando payload. Longitud: {acceptedCode.Length}. " +
             $"Inicio: {acceptedCode[..Math.Min(acceptedCode.Length, 120)]}");
 
-        try
+try
         {
             var card = await cardApiService.GetCardFromQrAsync(acceptedCode);
             card = await cardImageService.PrepareImageAsync(card);

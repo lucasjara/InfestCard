@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using InfestCard.Models;
 using InfestCard.Services.Interfaces;
+using Microsoft.Maui.Graphics;
 
 namespace InfestCard.ViewModels;
 
@@ -30,6 +31,16 @@ public sealed partial class CardDetailViewModel : BaseViewModel
 
     public string ImageSource =>
         Card?.LocalImagePath ?? Card?.ImageUrl ?? "card_placeholder.svg";
+
+    public string FavoriteIcon => Card?.IsFavorite == true ? "★" : "☆";
+
+    public Color FavoriteColor => Card?.IsFavorite == true
+        ? Color.FromArgb("#FBBF24")
+        : Colors.White;
+
+    public string FavoriteAccessibilityLabel => Card?.IsFavorite == true
+        ? "Quitar de favoritos"
+        : "Agregar a favoritos";
 
     public string CategoryDisplayName => Card?.Category?.ToLowerInvariant() switch
     {
@@ -66,6 +77,42 @@ public sealed partial class CardDetailViewModel : BaseViewModel
         OnPropertyChanged(nameof(LevelIndicators));
         OnPropertyChanged(nameof(CategoryDisplayName));
         OnPropertyChanged(nameof(ImageSource));
+        OnPropertyChanged(nameof(FavoriteIcon));
+        OnPropertyChanged(nameof(FavoriteColor));
+        OnPropertyChanged(nameof(FavoriteAccessibilityLabel));
+    }
+
+    [RelayCommand]
+    private async Task ToggleFavoriteAsync()
+    {
+        if (Card is null || IsBusy)
+            return;
+
+        var isFavorite = !Card.IsFavorite;
+        IsBusy = true;
+
+        try
+        {
+            await cardStorageService.SetFavoriteAsync(Card.Id, isFavorite);
+
+            Card.IsFavorite = isFavorite;
+            OnPropertyChanged(nameof(Card));
+            OnPropertyChanged(nameof(FavoriteIcon));
+            OnPropertyChanged(nameof(FavoriteColor));
+            OnPropertyChanged(nameof(FavoriteAccessibilityLabel));
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine(exception);
+
+            await ShowAlertAsync(
+                "Error",
+                "No se pudo actualizar el estado de favorito.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

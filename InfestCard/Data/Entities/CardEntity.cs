@@ -31,4 +31,6 @@ public sealed class CardEntity
     public string? LocalImagePath { get; set; }
 
     public int Quantity { get; set; }
+
+    public bool IsFavorite { get; set; }
 }

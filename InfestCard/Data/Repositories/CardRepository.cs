@@ -36,6 +36,28 @@ public sealed class CardRepository(AppDatabase database) : ICardRepository
 
         await connection.UpdateAsync(card);
     }
+
+    public async Task SetFavoriteAsync(
+        string id,
+        bool isFavorite,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var connection = await database.GetConnectionAsync(cancellationToken);
+        var updatedRows = await connection.ExecuteAsync(
+            "UPDATE Cards SET IsFavorite = ? WHERE Id = ?",
+            isFavorite,
+            id);
+
+        if (updatedRows != 1)
+        {
+            throw new InvalidOperationException(
+                $"No se encontró la carta con identificador '{id}'.");
+        }
+    }
+
     public async Task DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);

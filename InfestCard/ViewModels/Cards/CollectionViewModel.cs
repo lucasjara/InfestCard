@@ -13,6 +13,8 @@ public partial class CollectionViewModel : BaseViewModel
     private readonly HashSet<string> selectedTypes =
         new(StringComparer.OrdinalIgnoreCase);
 
+    private bool favoritesOnly;
+
     public IAsyncRelayCommand RefreshCommand { get; }
 
     public ObservableCollection<Card> Cards { get; } = [];
@@ -22,28 +24,36 @@ public partial class CollectionViewModel : BaseViewModel
 
     public IReadOnlyCollection<string> SelectedTypes => selectedTypes;
 
+    public bool FavoritesOnly => favoritesOnly;
+
     public string SelectedTypeLabel
     {
         get
         {
-            if (selectedTypes.Count == 0)
-                return "Todas las categorías";
-
-            if (selectedTypes.Count == 1)
+            var categoryLabel = selectedTypes.Count switch
             {
-                var selected = AvailableTypes.FirstOrDefault(
-                    x => selectedTypes.Contains(x.Type));
+                0 => "Todas las categorías",
+                1 => AvailableTypes.FirstOrDefault(
+                         x => selectedTypes.Contains(x.Type))?.Label
+                     ?? "1 categoría seleccionada",
+                _ => $"{selectedTypes.Count} categorías seleccionadas"
+            };
 
-                return selected?.Label ?? "1 categoría seleccionada";
-            }
+            if (!favoritesOnly)
+                return categoryLabel;
 
-            return $"{selectedTypes.Count} categorías seleccionadas";
+            return selectedTypes.Count == 0
+                ? "Solo favoritas"
+                : $"{categoryLabel} · favoritas";
         }
     }
 
-    public bool HasActiveFilters => selectedTypes.Count > 0;
+    public bool HasActiveFilters => selectedTypes.Count > 0 || favoritesOnly;
 
     public bool IsEmpty => Cards.Count == 0;
+
+    public bool HasPokemonCards => Cards.Any(card =>
+        string.Equals(card.Type, "pokemon", StringComparison.OrdinalIgnoreCase));
 
     public CollectionViewModel(
         ICardStorageService cardStorageService,
@@ -68,17 +78,26 @@ public partial class CollectionViewModel : BaseViewModel
             : appNavigationService.NavigateToCardDetailAsync(card);
 
     [RelayCommand]
+    private Task NavigateToAlbumsAsync() =>
+        appNavigationService.NavigateToAlbumsAsync();
+
+    [RelayCommand]
     private void ClearFilters()
     {
         selectedTypes.Clear();
+        favoritesOnly = false;
 
         UpdateSelectedFilter();
+        OnPropertyChanged(nameof(FavoritesOnly));
         ApplyFilters();
     }
 
-    public void ApplyTypeFilters(IEnumerable<string> types)
+    public void ApplyTypeFilters(
+        IEnumerable<string> types,
+        bool showFavoritesOnly = false)
     {
         selectedTypes.Clear();
+        favoritesOnly = showFavoritesOnly;
 
         foreach (var type in types.Where(
                      x => !string.IsNullOrWhiteSpace(x)))
@@ -95,6 +114,7 @@ public partial class CollectionViewModel : BaseViewModel
                     StringComparison.OrdinalIgnoreCase)));
 
         UpdateSelectedFilter();
+        OnPropertyChanged(nameof(FavoritesOnly));
         ApplyFilters();
     }
 
@@ -120,6 +140,7 @@ public partial class CollectionViewModel : BaseViewModel
             ApplyFilters();
 
             OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(HasPokemonCards));
         }
         catch (Exception exception)
         {
@@ -241,6 +262,9 @@ public partial class CollectionViewModel : BaseViewModel
         var filtered = Cards.Where(card =>
             selectedTypes.Count == 0 ||
             selectedTypes.Contains(card.Type));
+
+        if (favoritesOnly)
+            filtered = filtered.Where(card => card.IsFavorite);
 
         FilteredCards.Clear();
 

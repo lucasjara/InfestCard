@@ -77,6 +77,21 @@
 
                         </Border>
 
+                        <Button Text="{Binding FavoriteIcon}"
+                                TextColor="{Binding FavoriteColor}"
+                                FontSize="30"
+                                BackgroundColor="#DD111321"
+                                CornerRadius="24"
+                                WidthRequest="48"
+                                HeightRequest="48"
+                                Padding="0"
+                                HorizontalOptions="End"
+                                VerticalOptions="Start"
+                                Margin="0,12,12,0"
+                                ZIndex="2"
+                                Command="{Binding ToggleFavoriteCommand}"
+                                SemanticProperties.Description="{Binding FavoriteAccessibilityLabel}" />
+
                     </Grid>
 
                     <!-- NOMBRE -->

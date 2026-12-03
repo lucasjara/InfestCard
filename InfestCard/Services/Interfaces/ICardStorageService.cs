@@ -9,5 +9,11 @@ public interface ICardStorageService
     Task<Card?> GetCardByIdAsync(string id, CancellationToken cancellationToken = default);
 
     Task SaveCardAsync(Card card, CancellationToken cancellationToken = default);
+
+    Task SetFavoriteAsync(
+        string id,
+        bool isFavorite,
+        CancellationToken cancellationToken = default);
+
     Task DeleteCardAsync(string id, CancellationToken cancellationToken = default);
 }

@@ -263,8 +263,10 @@ public partial class ScannerPage : ContentPage
 
             StopScannerAnimations();
 
+#if DEBUG
             System.Diagnostics.Debug.WriteLine(
                 $"[INFESTCard][QR] Contenido detectado. Longitud: {value.Length}");
+#endif
 
             await ViewModel.ProcessCodeCommand.ExecuteAsync(value);
         });
@@ -326,15 +328,19 @@ public partial class ScannerPage : ContentPage
                 return;
             }
 
+#if DEBUG
             System.Diagnostics.Debug.WriteLine(
                 "[INFESTCard][QR] Código detectado desde galería.");
+#endif
 
             await ViewModel.ProcessCodeCommand.ExecuteAsync(qr.Value);
         }
         catch (Exception ex)
         {
+#if DEBUG
             System.Diagnostics.Debug.WriteLine(
                 $"[INFESTCard][QR] Error al procesar imagen: {ex}");
+#endif
 
             await DisplayAlertAsync(
                 "Error",

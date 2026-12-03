@@ -28,6 +28,18 @@ public sealed class AppDatabase
             if (!isInitialized)
             {
                 await connection.CreateTableAsync<CardEntity>();
+
+                var columns = await connection.GetTableInfoAsync("Cards");
+                if (!columns.Any(column =>
+                        string.Equals(
+                            column.Name,
+                            nameof(CardEntity.IsFavorite),
+                            StringComparison.OrdinalIgnoreCase)))
+                {
+                    await connection.ExecuteAsync(
+                        "ALTER TABLE Cards ADD COLUMN IsFavorite INTEGER NOT NULL DEFAULT 0");
+                }
+
                 isInitialized = true;
             }
         }

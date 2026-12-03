@@ -91,5 +91,11 @@ public class CollectionViewModelFavoritesTests
             Card card,
             CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public Task NavigateToAlbumsAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToPokemonAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 }

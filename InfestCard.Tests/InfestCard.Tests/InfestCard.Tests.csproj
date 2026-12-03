@@ -23,5 +23,9 @@
     <Compile Include="..\..\InfestCard\Services\Interfaces\ICardStorageService.cs" Link="ICardStorageService.cs" />
     <Compile Include="..\..\InfestCard\Services\Interfaces\IAppNavigationService.cs" Link="IAppNavigationService.cs" />
     <Compile Include="..\..\InfestCard\ViewModels\Cards\CollectionViewModel.cs" Link="CollectionViewModel.cs" />
+    <Compile Include="..\..\InfestCard\Models\PokemonCatalogEntry.cs" Link="PokemonCatalogEntry.cs" />
+    <Compile Include="..\..\InfestCard\Models\PokemonGenerationFilter.cs" Link="PokemonGenerationFilter.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\Pokemon\IPokemonCatalogService.cs" Link="IPokemonCatalogService.cs" />
+    <Compile Include="..\..\InfestCard\ViewModels\Albums\PokemonAlbumViewModel.cs" Link="PokemonAlbumViewModel.cs" />
   </ItemGroup>
 </Project>

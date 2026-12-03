@@ -245,6 +245,23 @@
 
         </CollectionView>
 
-    </Grid>
+        <Button
+            Grid.RowSpan="3"
+            IsVisible="{Binding HasPokemonCards}"
+            Command="{Binding NavigateToAlbumsCommand}"
+            ImageSource="albums.svg"
+            BackgroundColor="#A855F7"
+            BorderColor="#D8B4FE"
+            BorderWidth="1"
+            WidthRequest="58"
+            HeightRequest="58"
+            CornerRadius="29"
+            Padding="15"
+            HorizontalOptions="End"
+            VerticalOptions="End"
+            Margin="0,0,4,4"
+            ZIndex="2"
+            SemanticProperties.Description="Abrir álbumes de cartas" />
 
+    </Grid>
 </ContentPage>

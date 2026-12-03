@@ -1,6 +1,7 @@
 using InfestCard.Models;
 using InfestCard.Services.Interfaces;
 using InfestCard.Views;
+using InfestCard.Views.Albums;
 
 public sealed class AppNavigationService(IServiceProvider serviceProvider)
     : IAppNavigationService
@@ -63,6 +64,24 @@ public sealed class AppNavigationService(IServiceProvider serviceProvider)
         var page = serviceProvider.GetRequiredService<QrCodePage>();
         page.Load(card);
 
+        return PushAsync(page);
+    }
+
+    public Task NavigateToAlbumsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var page = serviceProvider.GetRequiredService<AlbumsPage>();
+        return PushAsync(page);
+    }
+
+    public Task NavigateToPokemonAlbumAsync(
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var page = serviceProvider.GetRequiredService<PokemonAlbumPage>();
         return PushAsync(page);
     }
 }

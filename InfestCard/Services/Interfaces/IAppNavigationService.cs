@@ -11,4 +11,6 @@ public interface IAppNavigationService
     Task NavigateToCardDetailAsync(Card card, CancellationToken cancellationToken = default);
     Task NavigateBackToCollectionAsync(CancellationToken cancellationToken = default);
     Task NavigateToQrAsync(Card card, CancellationToken cancellationToken = default);
+    Task NavigateToAlbumsAsync(CancellationToken cancellationToken = default);
+    Task NavigateToPokemonAlbumAsync(CancellationToken cancellationToken = default);
 }

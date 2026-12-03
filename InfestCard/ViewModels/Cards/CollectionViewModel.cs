@@ -52,6 +52,9 @@ public partial class CollectionViewModel : BaseViewModel
 
     public bool IsEmpty => Cards.Count == 0;
 
+    public bool HasPokemonCards => Cards.Any(card =>
+        string.Equals(card.Type, "pokemon", StringComparison.OrdinalIgnoreCase));
+
     public CollectionViewModel(
         ICardStorageService cardStorageService,
         IAppNavigationService appNavigationService)
@@ -73,6 +76,10 @@ public partial class CollectionViewModel : BaseViewModel
         card is null
             ? Task.CompletedTask
             : appNavigationService.NavigateToCardDetailAsync(card);
+
+    [RelayCommand]
+    private Task NavigateToAlbumsAsync() =>
+        appNavigationService.NavigateToAlbumsAsync();
 
     [RelayCommand]
     private void ClearFilters()
@@ -133,6 +140,7 @@ public partial class CollectionViewModel : BaseViewModel
             ApplyFilters();
 
             OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(HasPokemonCards));
         }
         catch (Exception exception)
         {

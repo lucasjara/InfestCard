@@ -14,12 +14,19 @@ public partial class PokemonAlbumViewModel(
     ICardStorageService cardStorageService) : BaseViewModel
 {
     private const int MaximumSelectedGenerations = 3;
+    private const int PageSize = 9;
 
-    public ObservableCollection<PokemonAlbumItem> Pokemon { get; } = [];
+    public ObservableCollection<PokemonAlbumPageData> PokemonPages { get; } = [];
     public ObservableCollection<PokemonGenerationFilter> AvailableGenerations { get; } = [];
 
     [ObservableProperty]
     private string? searchText = string.Empty;
+
+    [ObservableProperty]
+    private int currentPage;
+
+    [ObservableProperty]
+    private PokemonAlbumItem? selectedPokemonItem;
 
     private readonly List<PokemonAlbumItem> allPokemon = [];
     private int ownedPokemonCount;
@@ -27,6 +34,54 @@ public partial class PokemonAlbumViewModel(
 
     public string ProgressLabel =>
         $"{ownedPokemonCount} / {catalogCount} obtenidos";
+
+    public int TotalPages => PokemonPages.Count;
+
+    public string PageLabel =>
+        TotalPages > 0 ? $"Página {CurrentPage + 1} de {TotalPages}" : string.Empty;
+
+    public bool CanGoPrevious => CurrentPage > 0;
+
+    public bool CanGoNext => CurrentPage < TotalPages - 1;
+
+    [RelayCommand]
+    private void NextPage()
+    {
+        if (CanGoNext)
+        {
+            CurrentPage++;
+            OnPropertyChanged(nameof(CanGoPrevious));
+            OnPropertyChanged(nameof(CanGoNext));
+            OnPropertyChanged(nameof(PageLabel));
+        }
+    }
+
+    [RelayCommand]
+    private void PreviousPage()
+    {
+        if (CanGoPrevious)
+        {
+            CurrentPage--;
+            OnPropertyChanged(nameof(CanGoPrevious));
+            OnPropertyChanged(nameof(CanGoNext));
+            OnPropertyChanged(nameof(PageLabel));
+        }
+    }
+
+    [RelayCommand]
+    private void SelectPokemon(PokemonAlbumItem? item)
+    {
+        if (SelectedPokemonItem == item)
+            return;
+
+        if (SelectedPokemonItem != null)
+            SelectedPokemonItem.IsSelected = false;
+
+        SelectedPokemonItem = item;
+
+        if (SelectedPokemonItem != null)
+            SelectedPokemonItem.IsSelected = true;
+    }
 
     public string SelectedGenerationLabel
     {
@@ -99,6 +154,7 @@ public partial class PokemonAlbumViewModel(
 
             UpdateAvailableGenerations();
             ApplyFilters();
+            CurrentPage = 0;
             OnPropertyChanged(nameof(ProgressLabel));
         }
         catch (Exception exception)
@@ -191,9 +247,26 @@ public partial class PokemonAlbumViewModel(
             .OrderBy(p => p.Id)
             .ToList();
 
-        Pokemon.Clear();
-        foreach (var item in filteredPokemon)
-            Pokemon.Add(item);
+        PokemonPages.Clear();
+
+        SelectedPokemonItem = null;
+
+        for (var i = 0; i < filteredPokemon.Count; i += PageSize)
+        {
+            var pageItems = new PokemonAlbumItem?[PageSize];
+            for (var j = 0; j < PageSize && (i + j) < filteredPokemon.Count; j++)
+                pageItems[j] = filteredPokemon[i + j];
+
+            PokemonPages.Add(new PokemonAlbumPageData(pageItems));
+        }
+
+        if (CurrentPage >= PokemonPages.Count)
+            CurrentPage = Math.Max(0, PokemonPages.Count - 1);
+
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
     }
 
     private static string NormalizeName(string name)
@@ -266,4 +339,17 @@ public sealed class PokemonAlbumItem
     public bool IsOwned { get; init; }
 
     public string Generation { get; init; } = string.Empty;
+
+    public bool IsSelected { get; set; }
+}
+
+public sealed class PokemonAlbumPageData
+{
+    public PokemonAlbumItem?[] Items { get; } = new PokemonAlbumItem?[9];
+
+    public PokemonAlbumPageData(PokemonAlbumItem?[] items)
+    {
+        for (var i = 0; i < items.Length && i < Items.Length; i++)
+            Items[i] = items[i];
+    }
 }

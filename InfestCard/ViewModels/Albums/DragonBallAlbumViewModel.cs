@@ -13,7 +13,6 @@ public partial class DragonBallAlbumViewModel(
     IDragonBallCatalogService dragonBallCatalogService,
     ICardStorageService cardStorageService) : BaseViewModel
 {
-    private const int MaximumSelectedRaces = 3;
     private const int PageSize = 9;
 
     public ObservableCollection<DragonBallAlbumPageData> DragonBallPages { get; } = [];
@@ -91,6 +90,10 @@ public partial class DragonBallAlbumViewModel(
                 .Where(r => r.IsSelected)
                 .Select(r => r.Race)
                 .ToList();
+
+            if (selectedRaces.Contains("Todas las razas"))
+                return "Todas las razas";
+
             return selectedRaces.Count switch
             {
                 0 => "Todas las razas",
@@ -181,6 +184,15 @@ public partial class DragonBallAlbumViewModel(
 
         AvailableRaces.Clear();
 
+        // Opción especial "Todas las razas" al principio
+        AvailableRaces.Add(new DragonBallRaceFilter
+        {
+            Race = "Todas las razas",
+            TotalCount = allDragonBall.Count,
+            OwnedCount = allDragonBall.Count(d => d.IsOwned),
+            IsSelected = selectedRaces.Contains("Todas las razas") || selectedRaces.Count == 0
+        });
+
         foreach (var raceGroup in raceGroups)
         {
             var race = raceGroup.Key;
@@ -213,8 +225,13 @@ public partial class DragonBallAlbumViewModel(
         var racesList = races
             .Where(availableRaceNames.Contains)
             .Distinct(StringComparer.Ordinal)
-            .Take(MaximumSelectedRaces)
             .ToList();
+
+        // Si "Todas las razas" está seleccionada, solo dejar esa opción
+        if (racesList.Contains("Todas las razas"))
+        {
+            racesList = new List<string> { "Todas las razas" };
+        }
 
         if (racesList.Count == 0 && AvailableRaces.Count > 0)
             racesList.Add(AvailableRaces[0].Race);
@@ -233,7 +250,7 @@ public partial class DragonBallAlbumViewModel(
         var search = NormalizeName(SearchText ?? string.Empty);
 
         var selectedRaces = AvailableRaces
-            .Where(r => r.IsSelected)
+            .Where(r => r.IsSelected && r.Race != "Todas las razas")
             .Select(r => r.Race)
             .ToHashSet();
 

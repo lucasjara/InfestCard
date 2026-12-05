@@ -7,9 +7,11 @@ using InfestCard.Data;
 using InfestCard.Data.Repositories;
 using InfestCard.Services.Implementations;
 using InfestCard.Services.Implementations.Authentication;
+using InfestCard.Services.Implementations.DragonBall;
 using InfestCard.Services.Implementations.Pokemon;
 using InfestCard.Services.Interfaces;
 using InfestCard.Services.Interfaces.Authentication;
+using InfestCard.Services.Interfaces.DragonBall;
 using InfestCard.Services.Interfaces.Pokemon;
 using InfestCard.ViewModels;
 using InfestCard.ViewModels.Albums;
@@ -99,6 +101,7 @@ namespace InfestCard
             });
             builder.Services.AddSingleton<ICardApiService, CardApiService>();
             builder.Services.AddSingleton<IPokemonCatalogService, PokemonCatalogService>();
+            builder.Services.AddSingleton<IDragonBallCatalogService, DragonBallCatalogService>();
 
             // Images
             builder.Services.AddSingleton<ICardImageService, CardImageService>();
@@ -163,6 +166,8 @@ namespace InfestCard
             builder.Services.AddTransient<AlbumsPage>();
             builder.Services.AddTransient<PokemonAlbumViewModel>();
             builder.Services.AddTransient<PokemonAlbumPage>();
+            builder.Services.AddTransient<DragonBallAlbumViewModel>();
+            builder.Services.AddTransient<DragonBallAlbumPage>();
 
             // Card detail
             builder.Services.AddTransient<CardDetailViewModel>();

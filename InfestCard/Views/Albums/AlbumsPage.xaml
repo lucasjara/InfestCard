@@ -68,5 +68,52 @@
             </Grid>
         </Border>
 
+        <Border BackgroundColor="{StaticResource SurfaceColor}"
+                Stroke="#A855F7"
+                StrokeThickness="1.5"
+                StrokeShape="RoundRectangle 18"
+                Padding="16">
+
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding OpenDragonBallAlbumCommand}" />
+            </Border.GestureRecognizers>
+
+            <Grid ColumnDefinitions="64,*,Auto"
+                  ColumnSpacing="14">
+
+                <Image
+                    Source="dragon_ball.svg"
+                    WidthRequest="52"
+                    HeightRequest="52"
+                    Aspect="AspectFit"
+                    VerticalOptions="Center" />
+
+                <VerticalStackLayout Grid.Column="1"
+                                     Spacing="4"
+                                     VerticalOptions="Center">
+
+                    <Label
+                        Text="Dragon Ball"
+                        TextColor="White"
+                        FontSize="18"
+                        FontAttributes="Bold" />
+
+                    <Label
+                        Text="Personajes del universo de Akira Toriyama"
+                        TextColor="#A5A5B5"
+                        FontSize="12" />
+
+                </VerticalStackLayout>
+
+                <Label
+                    Grid.Column="2"
+                    Text="›"
+                    TextColor="#C084FC"
+                    FontSize="30"
+                    VerticalOptions="Center" />
+
+            </Grid>
+        </Border>
+
     </VerticalStackLayout>
 </ContentPage>

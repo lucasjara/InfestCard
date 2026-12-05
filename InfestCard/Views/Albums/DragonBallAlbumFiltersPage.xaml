@@ -32,7 +32,7 @@
                     Style="{StaticResource BrandTitle}" />
 
                 <Label
-                    Text="Selecciona entre 1 y 3 razas"
+                    Text="Selecciona las razas que quieras ver"
                     Style="{StaticResource SecondaryText}" />
 
             </VerticalStackLayout>

@@ -82,7 +82,7 @@
                   ColumnSpacing="14">
 
                 <Image
-                    Source="dragon_ball.svg"
+                    Source="filter_dragonball.svg"
                     WidthRequest="52"
                     HeightRequest="52"
                     Aspect="AspectFit"

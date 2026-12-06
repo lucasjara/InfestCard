@@ -93,4 +93,13 @@ public sealed class AppNavigationService(IServiceProvider serviceProvider)
         var page = serviceProvider.GetRequiredService<DragonBallAlbumPage>();
         return PushAsync(page);
     }
+
+    public Task NavigateToMinecraftAlbumAsync(
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var page = serviceProvider.GetRequiredService<MinecraftAlbumPage>();
+        return PushAsync(page);
+    }
 }

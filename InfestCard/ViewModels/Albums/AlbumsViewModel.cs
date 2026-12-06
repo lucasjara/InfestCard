@@ -14,4 +14,8 @@ public partial class AlbumsViewModel(IAppNavigationService appNavigationService)
     [RelayCommand]
     private Task OpenDragonBallAlbumAsync() =>
         appNavigationService.NavigateToDragonBallAlbumAsync();
+
+    [RelayCommand]
+    private Task OpenMinecraftAlbumAsync() =>
+        appNavigationService.NavigateToMinecraftAlbumAsync();
 }

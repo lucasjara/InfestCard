@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:InfestCard.ViewModels.Albums"
+             x:Class="InfestCard.Views.Albums.PokemonDetailPage"
+             x:DataType="vm:PokemonDetailViewModel"
+             Title="Pokémon"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource BackgroundColor}">
+
+    <Grid Padding="16"
+          RowDefinitions="Auto,*,Auto"
+          RowSpacing="14">
+
+        <!-- CABECERA -->
+        <VerticalStackLayout Grid.Row="0"
+                             Spacing="6"
+                             HorizontalOptions="Center">
+
+            <Border
+                BackgroundColor="{StaticResource SurfaceColor}"
+                Stroke="#343444"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 24"
+                Padding="12"
+                WidthRequest="180"
+                HeightRequest="180"
+                HorizontalOptions="Center">
+
+                <Image
+                    Source="{Binding PokemonImageUrl, FallbackValue=card_placeholder.svg}"
+                    WidthRequest="150"
+                    HeightRequest="150"
+                    Aspect="AspectFit"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center" />
+
+            </Border>
+
+            <Label
+                Text="{Binding PokemonName, FallbackValue='Pokémon'}"
+                TextColor="White"
+                FontSize="34"
+                FontAttributes="Bold"
+                HorizontalTextAlignment="Center" />
+
+            <Label
+                Text="{Binding TypesLabel, FallbackValue=''}"
+                TextColor="#C084FC"
+                FontSize="14"
+                HorizontalTextAlignment="Center" />
+
+        </VerticalStackLayout>
+
+        <!-- CONTENIDO -->
+        <ScrollView Grid.Row="1">
+
+            <VerticalStackLayout Spacing="16">
+
+                <!-- MEDIDAS -->
+                <Border
+                    BackgroundColor="{StaticResource SurfaceColor}"
+                    Stroke="#343444"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="20">
+
+                    <Grid ColumnDefinitions="*,*"
+                          ColumnSpacing="20">
+
+                        <VerticalStackLayout Spacing="10"
+                                             HorizontalOptions="Center">
+
+                            <Label
+                                Text="ALTURA"
+                                TextColor="#A1A1AA"
+                                FontSize="11"
+                                FontAttributes="Bold" />
+
+                            <Label
+                                Text="{Binding HeightLabel, FallbackValue='-- m'}"
+                                TextColor="White"
+                                FontSize="22"
+                                FontAttributes="Bold" />
+
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1"
+                                             Spacing="10"
+                                             HorizontalOptions="Center">
+
+                            <Label
+                                Text="PESO"
+                                TextColor="#A1A1AA"
+                                FontSize="11"
+                                FontAttributes="Bold" />
+
+                            <Label
+                                Text="{Binding WeightLabel, FallbackValue='-- kg'}"
+                                TextColor="White"
+                                FontSize="22"
+                                FontAttributes="Bold" />
+
+                        </VerticalStackLayout>
+
+                    </Grid>
+                </Border>
+
+                <!-- ESTADÍSTICAS -->
+                <Border
+                    BackgroundColor="{StaticResource SurfaceColor}"
+                    Stroke="#343444"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="20">
+
+                    <Grid RowDefinitions="Auto,*"
+                          RowSpacing="14">
+
+                        <Label
+                            Grid.Row="0"
+                            Text="ESTADÍSTICAS BASE"
+                            TextColor="#A1A1AA"
+                            FontSize="11"
+                            FontAttributes="Bold" />
+
+                        <VerticalStackLayout
+                            Grid.Row="1"
+                            BindableLayout.ItemsSource="{Binding PokemonStats}"
+                            Spacing="12">
+
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                        <Grid ColumnDefinitions="Auto,*,60"
+                                              ColumnSpacing="12"
+                                              RowSpacing="6">
+
+                                            <Label
+                                                Grid.Column="0"
+                                                Text="{Binding Name}"
+                                                TextColor="White"
+                                                FontSize="13"
+                                                VerticalOptions="Center"
+                                                WidthRequest="100" />
+
+                                            <Border
+                                                Grid.Column="1"
+                                                BackgroundColor="#252536"
+                                                Stroke="#343444"
+                                                StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 6"
+                                                HeightRequest="8"
+                                                VerticalOptions="Center">
+
+                                                <Grid>
+                                                    <BoxView
+                                                        BackgroundColor="#A855F7"
+                                                        HeightRequest="8"
+                                                        WidthRequest="{Binding BaseStat, ConverterParameter=255, Converter={x:Static vm:StatWidthConverter.Instance}}"
+                                                        HorizontalOptions="Start"
+                                                        VerticalOptions="Fill" />
+                                                </Grid>
+
+                                            </Border>
+
+                                            <Label
+                                                Grid.Column="2"
+                                                Text="{Binding BaseStat}"
+                                                TextColor="White"
+                                                FontSize="13"
+                                                FontAttributes="Bold"
+                                                HorizontalTextAlignment="End"
+                                                VerticalOptions="Center"
+                                                WidthRequest="40" />
+
+                                        </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+
+                        </VerticalStackLayout>
+
+                    </Grid>
+                </Border>
+
+                <!-- HABILIDADES -->
+                <Border
+                    BackgroundColor="{StaticResource SurfaceColor}"
+                    Stroke="#343444"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="20">
+
+                    <Grid RowDefinitions="Auto,*"
+                          RowSpacing="12">
+
+                        <Label
+                            Grid.Row="0"
+                            Text="HABILIDADES"
+                            TextColor="#A1A1AA"
+                            FontSize="11"
+                            FontAttributes="Bold" />
+
+                        <VerticalStackLayout
+                            Grid.Row="1"
+                            BindableLayout.ItemsSource="{Binding PokemonAbilities}"
+                            Spacing="10">
+
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                        <Grid ColumnDefinitions="*,Auto"
+                                              ColumnSpacing="12">
+
+                                            <Label
+                                                Grid.Column="0"
+                                                Text="{Binding Name}"
+                                                TextColor="White"
+                                                FontSize="14"
+                                                VerticalOptions="Center" />
+
+                                            <Border
+                                                Grid.Column="1"
+                                                BackgroundColor="#343444"
+                                                Stroke="#A855F7"
+                                                StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 8"
+                                                Padding="4,2"
+                                                VerticalOptions="Center"
+                                                IsVisible="{Binding IsHidden}">
+                                                <Label
+                                                    Text="Oculta"
+                                                    TextColor="#A855F7"
+                                                    FontSize="10"
+                                                    FontAttributes="Bold" />
+                                            </Border>
+
+                                        </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+
+                        </VerticalStackLayout>
+
+                    </Grid>
+                </Border>
+
+            </VerticalStackLayout>
+
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="2"
+                             Spacing="6">
+            <ActivityIndicator
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}"
+                Color="#C084FC"
+                HorizontalOptions="Center" />
+            <Label
+                Text="{Binding ErrorMessage}"
+                TextColor="#FCA5A5"
+                FontSize="12"
+                HorizontalTextAlignment="Center"
+                IsVisible="{Binding HasError}" />
+            <Button
+                Text="Reintentar"
+                Command="{Binding RetryLoadCommand}"
+                IsVisible="{Binding HasError}"
+                HorizontalOptions="Center" />
+        </VerticalStackLayout>
+
+    </Grid>
+</ContentPage>

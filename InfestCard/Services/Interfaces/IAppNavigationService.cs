@@ -15,4 +15,5 @@ public interface IAppNavigationService
     Task NavigateToPokemonAlbumAsync(CancellationToken cancellationToken = default);
     Task NavigateToDragonBallAlbumAsync(CancellationToken cancellationToken = default);
     Task NavigateToMinecraftAlbumAsync(CancellationToken cancellationToken = default);
+    Task NavigateToPokemonDetailAsync(int pokemonId, CancellationToken cancellationToken = default);
 }

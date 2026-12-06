@@ -97,5 +97,16 @@ public class CollectionViewModelFavoritesTests
 
         public Task NavigateToPokemonAlbumAsync(CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public Task NavigateToDragonBallAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToMinecraftAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToPokemonDetailAsync(
+            int pokemonId,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 }

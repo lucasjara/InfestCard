@@ -1,5 +1,6 @@
 using InfestCard.Models;
 using InfestCard.Services.Interfaces;
+using InfestCard.ViewModels.Albums;
 using InfestCard.Views;
 using InfestCard.Views.Albums;
 
@@ -100,6 +101,17 @@ public sealed class AppNavigationService(IServiceProvider serviceProvider)
         cancellationToken.ThrowIfCancellationRequested();
 
         var page = serviceProvider.GetRequiredService<MinecraftAlbumPage>();
+        return PushAsync(page);
+    }
+
+    public Task NavigateToPokemonDetailAsync(
+        int pokemonId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var viewModel = serviceProvider.GetRequiredService<PokemonDetailViewModel>();
+        var page = new PokemonDetailPage(viewModel, pokemonId);
         return PushAsync(page);
     }
 }

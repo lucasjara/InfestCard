@@ -10,13 +10,11 @@ public class PokemonAlbumViewModelTests
     [Fact]
     public async Task LoadAsync_MatchesCardsUsingPokemonIdPrefix()
     {
-        var viewModel = new PokemonAlbumViewModel(
-            new TestPokemonCatalogService(
+        var viewModel = CreateViewModel(
             [
                 new PokemonCatalogEntry { Id = 25, Name = "pikachu" },
                 new PokemonCatalogEntry { Id = 4, Name = "charmander" }
-            ]),
-            new TestCardStorageService(
+            ],
             [
                 new Card
                 {
@@ -24,14 +22,15 @@ public class PokemonAlbumViewModelTests
                     Type = "pokemon",
                     Name = "Carta escaneada"
                 }
-            ]));
+            ]);
 
         await viewModel.LoadCommand.ExecuteAsync(null);
 
-        Assert.Equal(2, viewModel.Pokemon.Count);
-        Assert.True(viewModel.Pokemon.Single(pokemon => pokemon.Id == 25).IsOwned);
-        Assert.False(viewModel.Pokemon.Single(pokemon => pokemon.Id == 4).IsOwned);
-        Assert.Equal("???", viewModel.Pokemon.Single(pokemon => pokemon.Id == 4).DisplayName);
+        var pokemon = GetPokemon(viewModel);
+        Assert.Equal(2, pokemon.Count);
+        Assert.True(pokemon.Single(item => item.Id == 25).IsOwned);
+        Assert.False(pokemon.Single(item => item.Id == 4).IsOwned);
+        Assert.Equal("???", pokemon.Single(item => item.Id == 4).DisplayName);
         Assert.Equal("1 / 2 obtenidos", viewModel.ProgressLabel);
     }
 
@@ -51,7 +50,7 @@ public class PokemonAlbumViewModelTests
         await viewModel.LoadCommand.ExecuteAsync(null);
         viewModel.SearchText = "PIKA";
 
-        Assert.Equal("pikachu", Assert.Single(viewModel.Pokemon).Name);
+        Assert.Equal("pikachu", Assert.Single(GetPokemon(viewModel)).Name);
     }
 
     [Fact]
@@ -69,9 +68,10 @@ public class PokemonAlbumViewModelTests
         await viewModel.LoadCommand.ExecuteAsync(null);
         viewModel.ApplyGenerationFilters(["Generación III"]);
 
-        Assert.Equal(2, viewModel.Pokemon.Count);
-        Assert.True(viewModel.Pokemon.Single(pokemon => pokemon.Id == 252).IsOwned);
-        Assert.False(viewModel.Pokemon.Single(pokemon => pokemon.Id == 253).IsOwned);
+        var pokemon = GetPokemon(viewModel);
+        Assert.Equal(2, pokemon.Count);
+        Assert.True(pokemon.Single(item => item.Id == 252).IsOwned);
+        Assert.False(pokemon.Single(item => item.Id == 253).IsOwned);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class PokemonAlbumViewModelTests
         await viewModel.LoadCommand.ExecuteAsync(null);
         viewModel.ApplyGenerationFilters(["Generación II"]);
 
-        Assert.Equal(155, Assert.Single(viewModel.Pokemon).Id);
+        Assert.Equal(155, Assert.Single(GetPokemon(viewModel)).Id);
     }
 
     [Fact]
@@ -110,11 +110,13 @@ public class PokemonAlbumViewModelTests
             ["Generación I", "Generación II", "Generación III", "Generación IV"]);
 
         Assert.Equal(3, viewModel.AvailableGenerations.Count(generation => generation.IsSelected));
-        Assert.All(viewModel.Pokemon, pokemon => Assert.False(pokemon.IsOwned));
+        Assert.All(GetPokemon(viewModel), pokemon => Assert.False(pokemon.IsOwned));
 
         viewModel.ApplyGenerationFilters([]);
 
-        Assert.Single(viewModel.AvailableGenerations.Where(generation => generation.IsSelected));
+        Assert.Single(
+            viewModel.AvailableGenerations,
+            generation => generation.IsSelected);
     }
 
     [Fact]
@@ -141,12 +143,44 @@ public class PokemonAlbumViewModelTests
                 .Select(generation => generation.Generation));
     }
 
+    [Fact]
+    public async Task SelectPokemon_NavigatesToDetailOnlyForOwnedPokemon()
+    {
+        var navigationService = new TestAppNavigationService();
+        var viewModel = CreateViewModel(
+            [
+                new PokemonCatalogEntry { Id = 25, Name = "pikachu" },
+                new PokemonCatalogEntry { Id = 4, Name = "charmander" }
+            ],
+            [new Card { Id = "pokemon-25", Type = "pokemon", Name = "Pikachu" }],
+            navigationService);
+
+        await viewModel.LoadCommand.ExecuteAsync(null);
+        var pokemon = GetPokemon(viewModel);
+
+        await viewModel.SelectPokemonCommand.ExecuteAsync(
+            pokemon.Single(item => item.Id == 25));
+        await viewModel.SelectPokemonCommand.ExecuteAsync(
+            pokemon.Single(item => item.Id == 4));
+
+        Assert.Equal([25], navigationService.PokemonDetailIds);
+    }
+
     private static PokemonAlbumViewModel CreateViewModel(
         IReadOnlyList<PokemonCatalogEntry> catalog,
-        Card[] cards) =>
+        Card[] cards,
+        TestAppNavigationService? navigationService = null) =>
         new(
             new TestPokemonCatalogService(catalog),
-            new TestCardStorageService(cards));
+            new TestCardStorageService(cards),
+            navigationService ?? new TestAppNavigationService());
+
+    private static IReadOnlyList<PokemonAlbumItem> GetPokemon(
+        PokemonAlbumViewModel viewModel) =>
+        viewModel.PokemonPages
+            .SelectMany(page => page.Items)
+            .OfType<PokemonAlbumItem>()
+            .ToArray();
 
     private sealed class TestPokemonCatalogService(
         IReadOnlyList<PokemonCatalogEntry> catalog) : IPokemonCatalogService
@@ -182,5 +216,49 @@ public class PokemonAlbumViewModelTests
             string id,
             CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+    }
+
+    private sealed class TestAppNavigationService : IAppNavigationService
+    {
+        public List<int> PokemonDetailIds { get; } = [];
+
+        public Task NavigateToScannerAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task CloseScannerAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToCardDetailAsync(
+            Card card,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateBackToCollectionAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToQrAsync(
+            Card card,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToAlbumsAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToPokemonAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToDragonBallAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToMinecraftAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToPokemonDetailAsync(
+            int pokemonId,
+            CancellationToken cancellationToken = default)
+        {
+            PokemonDetailIds.Add(pokemonId);
+            return Task.CompletedTask;
+        }
     }
 }

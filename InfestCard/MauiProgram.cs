@@ -105,6 +105,7 @@ namespace InfestCard
             builder.Services.AddSingleton<IPokemonCatalogService, PokemonCatalogService>();
             builder.Services.AddSingleton<IDragonBallCatalogService, DragonBallCatalogService>();
             builder.Services.AddSingleton<IMinecraftCatalogService, MinecraftCatalogService>();
+            builder.Services.AddSingleton<IPokemonDetailService, PokemonDetailService>();
 
             // Images
             builder.Services.AddSingleton<ICardImageService, CardImageService>();
@@ -173,6 +174,10 @@ namespace InfestCard
             builder.Services.AddTransient<DragonBallAlbumPage>();
             builder.Services.AddTransient<MinecraftAlbumViewModel>();
             builder.Services.AddTransient<MinecraftAlbumPage>();
+
+            // Pokemon detail
+            builder.Services.AddTransient<PokemonDetailViewModel>();
+            builder.Services.AddTransient<PokemonDetailPage>();
 
             // Card detail
             builder.Services.AddTransient<CardDetailViewModel>();

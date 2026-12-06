@@ -11,7 +11,8 @@ namespace InfestCard.ViewModels.Albums;
 
 public partial class PokemonAlbumViewModel(
     IPokemonCatalogService pokemonCatalogService,
-    ICardStorageService cardStorageService) : BaseViewModel
+    ICardStorageService cardStorageService,
+    IAppNavigationService appNavigationService) : BaseViewModel
 {
     private const int MaximumSelectedGenerations = 3;
     private const int PageSize = 9;
@@ -69,18 +70,12 @@ public partial class PokemonAlbumViewModel(
     }
 
     [RelayCommand]
-    private void SelectPokemon(PokemonAlbumItem? item)
+    private async Task SelectPokemon(PokemonAlbumItem? item)
     {
-        if (SelectedPokemonItem == item)
+        if (item is null || !item.IsOwned)
             return;
 
-        if (SelectedPokemonItem != null)
-            SelectedPokemonItem.IsSelected = false;
-
-        SelectedPokemonItem = item;
-
-        if (SelectedPokemonItem != null)
-            SelectedPokemonItem.IsSelected = true;
+        await appNavigationService.NavigateToPokemonDetailAsync(item.Id);
     }
 
     public string SelectedGenerationLabel

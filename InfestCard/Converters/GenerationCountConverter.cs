@@ -16,6 +16,11 @@ public class GenerationCountConverter : IValueConverter
             return dragonBallFilter.TotalCount > 0 ? $"{dragonBallFilter.OwnedCount}/{dragonBallFilter.TotalCount}" : "";
         }
 
+        if (value is InfestCard.Models.MinecraftMobFilter minecraftFilter)
+        {
+            return minecraftFilter.TotalCount > 0 ? $"{minecraftFilter.OwnedCount}/{minecraftFilter.TotalCount}" : "";
+        }
+
         return "";
     }
 

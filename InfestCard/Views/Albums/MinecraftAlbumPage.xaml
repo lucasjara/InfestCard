@@ -1,0 +1,1035 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:InfestCard.ViewModels.Albums"
+             xmlns:converters="clr-namespace:InfestCard.Converters"
+             x:Class="InfestCard.Views.Albums.MinecraftAlbumPage"
+             x:DataType="vm:MinecraftAlbumViewModel"
+             Title="Álbum Minecraft"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource BackgroundColor}"
+             x:Name="MinecraftAlbumPageRoot">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:OwnedToConditionConverter x:Key="OwnedToConditionConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <Grid Padding="10"
+          RowDefinitions="Auto,*"
+          RowSpacing="14">
+
+        <VerticalStackLayout Grid.Row="0"
+                             Spacing="4">
+
+            <Label
+                Text="ÁLBUM MINECRAFT"
+                Style="{StaticResource BrandTitle}" />
+
+            <Label
+                Text="{Binding ProgressLabel}"
+                Style="{StaticResource SecondaryText}" />
+
+            <SearchBar
+                Placeholder="Buscar mob"
+                Text="{Binding SearchText, Mode=TwoWay}"
+                BackgroundColor="#252536"
+                TextColor="White"
+                PlaceholderColor="#A1A1AA"
+                CancelButtonColor="#C084FC"
+                HeightRequest="44" />
+
+            <!-- FILTRO ELEGANTE -->
+            <Border
+                BackgroundColor="#252536"
+                Stroke="#A855F7"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                HeightRequest="48">
+
+                <Grid ColumnDefinitions="Auto,*,Auto"
+                      Padding="12,0"
+                      ColumnSpacing="10">
+
+                    <Image
+                        Source="filter_icon.png"
+                        WidthRequest="20"
+                        HeightRequest="20"
+                        VerticalOptions="Center" />
+
+                    <VerticalStackLayout
+                        Grid.Column="1"
+                        VerticalOptions="Center"
+                        Spacing="1">
+
+                        <Label
+                            Text="Filtrar por tipo de mob"
+                            TextColor="White"
+                            FontSize="13"
+                            FontAttributes="Bold" />
+
+                        <Label
+                            Text="{Binding SelectedMobTypeLabel}"
+                            TextColor="#C084FC"
+                            FontSize="10"
+                            LineBreakMode="TailTruncation" />
+
+                    </VerticalStackLayout>
+
+                    <Image
+                        Grid.Column="2"
+                        Source="chevron_down.svg"
+                        WidthRequest="16"
+                        HeightRequest="16"
+                        VerticalOptions="Center" />
+
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer
+                            Tapped="OnOpenFiltersTapped" />
+                    </Grid.GestureRecognizers>
+
+                </Grid>
+            </Border>
+
+            <Label
+                Text="{Binding ErrorMessage}"
+                TextColor="#FCA5A5"
+                FontSize="12" />
+
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="1" RowDefinitions="*,Auto">
+
+            <CarouselView
+                Grid.Row="0"
+                ItemsSource="{Binding MinecraftPages}"
+                Position="{Binding CurrentPage, Mode=TwoWay}"
+                HorizontalOptions="Fill"
+                VerticalOptions="Fill"
+                PeekAreaInsets="0">
+
+                <CarouselView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Horizontal" />
+                </CarouselView.ItemsLayout>
+
+                <CarouselView.ItemTemplate>
+                    <DataTemplate>
+                        <ContentView
+                            HorizontalOptions="Fill"
+                            VerticalOptions="Fill">
+                            <Grid ColumnDefinitions="*,*,*"
+                                  RowDefinitions="*,*,*"
+                                  ColumnSpacing="8"
+                                  RowSpacing="8"
+                                  HorizontalOptions="Fill"
+                                  VerticalOptions="Fill">
+
+                            <!-- Fila 1 -->
+                            <Border Grid.Row="0" Grid.Column="0"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[0].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[0].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[0].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[0]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[0].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[0]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[0].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[0]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[0]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <Border Grid.Row="0" Grid.Column="1"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[1].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[1].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[1].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[1]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[1].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[1]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[1].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[1]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[1]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <Border Grid.Row="0" Grid.Column="2"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[2].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[2].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[2].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[2]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[2].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[2]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[2].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[2]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[2]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <!-- Fila 2 -->
+                            <Border Grid.Row="1" Grid.Column="0"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[3].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[3].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[3].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[3]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[3].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[3]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[3].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[3]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[3]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <Border Grid.Row="1" Grid.Column="1"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[4].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[4].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[4].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[4]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[4].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[4]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[4].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[4]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[4]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <Border Grid.Row="1" Grid.Column="2"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[5].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[5].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[5].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[5]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[5].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[5]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[5].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[5]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[5]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <!-- Fila 3 -->
+                            <Border Grid.Row="2" Grid.Column="0"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[6].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[6].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[6].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[6]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[6].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[6]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[6].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[6]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[6]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <Border Grid.Row="2" Grid.Column="1"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[7].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[7].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[7].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[7]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[7].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[7]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[7].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[7]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[7]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <Border Grid.Row="2" Grid.Column="2"
+                                    BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6"
+                                    Margin="8,0"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroupList>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateGroupList>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[8].IsOwned}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding Items[8].IsSelected}"
+                                                 Value="True">
+                                        <Setter Property="Stroke" Value="#A855F7" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid RowDefinitions="*,Auto,Auto"
+                                      RowSpacing="6">
+                                    <Image
+                                        Source="{Binding Items[8].ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                                        Aspect="AspectFit">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image"
+                                                         Binding="{Binding Items[8]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Opacity" Value="0.18" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label
+                                        Grid.Row="1"
+                                        Text="{Binding Items[8].DisplayName, FallbackValue=''}"
+                                        TextColor="White"
+                                        FontSize="11"
+                                        FontAttributes="Bold"
+                                        MaxLines="2"
+                                        LineBreakMode="TailTruncation"
+                                        HorizontalTextAlignment="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[8]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label
+                                        Grid.Row="2"
+                                        Text="{Binding Items[8].IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                                        TextColor="#A1A1AA"
+                                        FontSize="9"
+                                        HorizontalTextAlignment="Center"
+                                        MaxLines="1"
+                                        LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding Items[8]}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding BindingContext.SelectMinecraftCommand, Source={x:Reference MinecraftAlbumPageRoot}}"
+                                        CommandParameter="{Binding Items[8]}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                        </Grid>
+                        </ContentView>
+                    </DataTemplate>
+                </CarouselView.ItemTemplate>
+
+                <CarouselView.EmptyView>
+                    <Label
+                        Text="No hay mobs para mostrar"
+                        TextColor="#A1A1AA"
+                        FontSize="14"
+                        HorizontalTextAlignment="Center"
+                        VerticalTextAlignment="Center"
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Fill" />
+                </CarouselView.EmptyView>
+
+            </CarouselView>
+
+            <VerticalStackLayout
+                Grid.Row="1"
+                VerticalOptions="End"
+                HorizontalOptions="Center"
+                Spacing="4">
+
+                <IndicatorView
+                    VerticalOptions="Center"
+                    HorizontalOptions="Center"
+                    IndicatorSize="10"
+                    IndicatorColor="#343444"
+                    SelectedIndicatorColor="#C084FC"
+                    Position="{Binding CurrentPage, Mode=TwoWay}"
+                    IndicatorsShape="Circle"
+                    Count="{Binding TotalPages}" />
+
+                <Grid
+                    ColumnDefinitions="Auto,*,Auto"
+                    HorizontalOptions="Center"
+                    ColumnSpacing="16">
+
+                    <Button
+                        Grid.Column="0"
+                        Text="&lt;"
+                        Command="{Binding PreviousPageCommand}"
+                        IsEnabled="{Binding CanGoPrevious}"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        BackgroundColor="Transparent"
+                        TextColor="#C084FC"
+                        FontSize="18"
+                        FontAttributes="Bold"
+                        Padding="0"
+                        Margin="0">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroupList>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Property="TextColor" Value="#404040" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateGroupList>
+                        </VisualStateManager.VisualStateGroups>
+                    </Button>
+
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding PageLabel}"
+                        TextColor="#A1A1AA"
+                        FontSize="12"
+                        VerticalOptions="Center" />
+
+                    <Button
+                        Grid.Column="2"
+                        Text="&gt;"
+                        Command="{Binding NextPageCommand}"
+                        IsEnabled="{Binding CanGoNext}"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        BackgroundColor="Transparent"
+                        TextColor="#C084FC"
+                        FontSize="18"
+                        FontAttributes="Bold"
+                        Padding="0"
+                        Margin="0">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroupList>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Property="TextColor" Value="#404040" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateGroupList>
+                        </VisualStateManager.VisualStateGroups>
+                    </Button>
+
+                </Grid>
+
+            </VerticalStackLayout>
+
+            <ActivityIndicator
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}"
+                Color="#C084FC"
+                HorizontalOptions="Center"
+                VerticalOptions="Center" />
+
+            <Button
+                Text="Reintentar"
+                Command="{Binding LoadCommand}"
+                IsVisible="{Binding HasError}"
+                HorizontalOptions="Center"
+                VerticalOptions="End"
+                Margin="0,0,0,12" />
+
+        </Grid>
+    </Grid>
+</ContentPage>

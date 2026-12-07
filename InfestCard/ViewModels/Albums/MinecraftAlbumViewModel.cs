@@ -28,6 +28,7 @@ public partial class MinecraftAlbumViewModel(
     private MinecraftAlbumItem? selectedMinecraftItem;
 
     private readonly List<MinecraftAlbumItem> allMinecraft = [];
+    private CancellationTokenSource _searchDebounceCts = new();
     private int ownedMinecraftCount;
     private int catalogCount;
 
@@ -105,7 +106,23 @@ public partial class MinecraftAlbumViewModel(
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    partial void OnSearchTextChanged(string? value) => ApplyFilters();
+    partial void OnSearchTextChanged(string? value) => _ = ApplyFiltersDebouncedAsync();
+
+    private async Task ApplyFiltersDebouncedAsync()
+    {
+        _searchDebounceCts.Cancel();
+        _searchDebounceCts = new CancellationTokenSource();
+
+        try
+        {
+            await Task.Delay(300, _searchDebounceCts.Token);
+            ApplyFilters();
+        }
+        catch (OperationCanceledException)
+        {
+            // Debounce was cancelled, ignore
+        }
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -137,12 +154,14 @@ public partial class MinecraftAlbumViewModel(
             allMinecraft.Clear();
             foreach (var entry in catalog)
             {
-                var isOwned = ownedNames.Contains(NormalizeName(entry.Name));
+                var normalizedName = NormalizeName(entry.Name);
+                var isOwned = ownedNames.Contains(normalizedName);
 
                 allMinecraft.Add(new MinecraftAlbumItem
                 {
                     Id = entry.Id,
                     Name = entry.Name,
+                    NormalizedName = normalizedName,
                     ImageUrl = entry.ImageUrl,
                     MobType = entry.Type,
                     IsOwned = isOwned
@@ -255,7 +274,7 @@ public partial class MinecraftAlbumViewModel(
             .ToHashSet();
 
         var filteredMinecraft = allMinecraft.Where(item =>
-            (search.Length == 0 || NormalizeName(item.Name).Contains(search)) &&
+            (search.Length == 0 || item.NormalizedName.Contains(search)) &&
             (selectedTypes.Count == 0 || selectedTypes.Contains(item.MobType)))
             .OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -306,6 +325,8 @@ public sealed class MinecraftAlbumItem
     public string Id { get; init; } = string.Empty;
 
     public string Name { get; init; } = string.Empty;
+
+    public string NormalizedName { get; init; } = string.Empty;
 
     public string DisplayName => IsOwned ? Name : "???";
 

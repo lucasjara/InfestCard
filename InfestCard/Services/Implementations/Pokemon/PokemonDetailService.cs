@@ -69,6 +69,7 @@ public sealed class PokemonDetailService(HttpClient httpClient) : IPokemonDetail
                 Name = detailResponse.Name,
                 Height = detailResponse.Height,
                 Weight = detailResponse.Weight,
+                RawJson = rawResponse,
                 ImageUrl = detailResponse.Sprites?.Other?.OfficialArtwork?.FrontDefault,
                 Types = detailResponse.Types
                     .OrderBy(t => t.Slot)

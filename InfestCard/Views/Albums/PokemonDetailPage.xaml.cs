@@ -22,7 +22,15 @@ public partial class PokemonDetailPage : ContentPage
             return;
 
         hasLoaded = true;
-        await ViewModel.LoadCommand.ExecuteAsync(pokemonId);
+
+        try
+        {
+            await ViewModel.LoadCommand.ExecuteAsync(pokemonId);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine(exception);
+        }
     }
 
     private PokemonDetailViewModel ViewModel =>

@@ -11,6 +11,8 @@ public partial class PokemonDetailViewModel(
     [ObservableProperty]
     private PokemonDetail? pokemon;
 
+    private int lastPokemonId;
+
     [ObservableProperty]
     private string? pokemonName;
 
@@ -46,15 +48,16 @@ public partial class PokemonDetailViewModel(
         if (IsBusy)
             return;
 
-        if (pokemonId is < 1 or > 1025)
-            throw new ArgumentOutOfRangeException(nameof(pokemonId));
-
         IsBusy = true;
         ErrorMessage = null;
         OnPropertyChanged(nameof(HasError));
+        lastPokemonId = pokemonId;
 
         try
         {
+            if (pokemonId is < 1 or > 1025)
+                throw new ArgumentOutOfRangeException(nameof(pokemonId));
+
             var detail = await pokemonDetailService.GetPokemonDetailAsync(pokemonId);
 
             if (detail is null)
@@ -84,6 +87,13 @@ public partial class PokemonDetailViewModel(
         {
             IsBusy = false;
         }
+    }
+
+    [RelayCommand]
+    private async Task RetryLoad()
+    {
+        if (lastPokemonId > 0)
+            await LoadAsync(lastPokemonId);
     }
 
     private static string FormatName(string name) =>

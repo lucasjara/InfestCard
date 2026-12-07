@@ -9,6 +9,13 @@ InfestCard is a mobile application that allows users to scan and process QR code
 - Guest mode with persistent preference (skip welcome screen on next launch)
 - Windows Credential Manager integration via Web Authentication Broker
 
+### Card Albums
+- **Pokémon Album**: Full Pokédex (1025 species) with 3×3 grid pagination, search (debounced), generation filters (I–IX), ownership detection via SQLite, and tap-to-view detail
+- **Dragon Ball Album**: Character catalog with race filters, pagination, search, and ownership tracking
+- **Minecraft Album**: Mob catalog with type filters, pagination, search, and ownership tracking
+- **Pokémon Detail Page**: Height, weight, types, base stats with visual bars, abilities (including hidden), error handling with retry
+- **Album Navigation**: Dedicated albums page to select between Pokémon, Dragon Ball, and Minecraft albums
+
 ### Card Collection
 - Browse your card collection in a responsive grid layout
 - Filter cards by type/category (Star Wars, Minecraft, Dragon Ball, Pokémon, Witcher 3, Harry Potter, and more)
@@ -51,6 +58,8 @@ Each card type has its own set of categories with distinct colors:
 - **Database**: sqlite-net-pcl + SQLitePCLRaw
 - **QR/Barcode**: ZXing.Net.Maui.Controls
 - **Logging**: Microsoft.Extensions.Logging.Debug
+- **External APIs**: PokeAPI (Pokémon), Dragon Ball API, Minecraft API
+- **Image Caching**: Local file cache with SHA-256 hashing
 
 ## Project Structure
 
@@ -67,6 +76,7 @@ InfestCard/
 │   └── Interfaces/         # Service contracts
 ├── ViewModels/             # MVVM view models
 └── Views/                  # XAML pages
+    ├── Albums/             # Pokémon, Dragon Ball, Minecraft album pages + detail
     ├── Authentication/     # Welcome/login page
     ├── Cards/              # Collection, detail, showcase, scanner, QR
     ├── Components/         # Reusable components

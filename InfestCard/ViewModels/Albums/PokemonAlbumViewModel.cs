@@ -30,6 +30,7 @@ public partial class PokemonAlbumViewModel(
     private PokemonAlbumItem? selectedPokemonItem;
 
     private readonly List<PokemonAlbumItem> allPokemon = [];
+    private CancellationTokenSource _searchDebounceCts = new();
     private int ownedPokemonCount;
     private int catalogCount;
 
@@ -72,7 +73,7 @@ public partial class PokemonAlbumViewModel(
     [RelayCommand]
     private async Task SelectPokemon(PokemonAlbumItem? item)
     {
-        if (item is null || !item.IsOwned)
+        if (item is null)
             return;
 
         await appNavigationService.NavigateToPokemonDetailAsync(item.Id);
@@ -94,7 +95,23 @@ public partial class PokemonAlbumViewModel(
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    partial void OnSearchTextChanged(string? value) => ApplyFilters();
+    partial void OnSearchTextChanged(string? value) => _ = ApplyFiltersDebouncedAsync();
+
+    private async Task ApplyFiltersDebouncedAsync()
+    {
+        _searchDebounceCts.Cancel();
+        _searchDebounceCts = new CancellationTokenSource();
+
+        try
+        {
+            await Task.Delay(300, _searchDebounceCts.Token);
+            ApplyFilters();
+        }
+        catch (OperationCanceledException)
+        {
+            // Debounce was cancelled, ignore
+        }
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -131,13 +148,15 @@ public partial class PokemonAlbumViewModel(
             allPokemon.Clear();
             foreach (var entry in catalog)
             {
+                var normalizedName = NormalizeName(entry.Name);
                 var isOwned = ownedIds.Contains(entry.Id) ||
-                              ownedNames.Contains(NormalizeName(entry.Name));
+                              ownedNames.Contains(normalizedName);
 
                 allPokemon.Add(new PokemonAlbumItem
                 {
                     Id = entry.Id,
                     Name = entry.Name,
+                    NormalizedName = normalizedName,
                     ImageUrl = entry.ImageUrl,
                     Generation = GetGeneration(entry.Id),
                     IsOwned = isOwned
@@ -237,7 +256,7 @@ public partial class PokemonAlbumViewModel(
             .ToHashSet();
 
         var filteredPokemon = allPokemon.Where(item =>
-            (search.Length == 0 || NormalizeName(item.Name).Contains(search)) &&
+            (search.Length == 0 || item.NormalizedName.Contains(search)) &&
             (selectedGenerations.Count == 0 || selectedGenerations.Contains(item.Generation)))
             .OrderBy(p => p.Id)
             .ToList();
@@ -326,6 +345,8 @@ public sealed class PokemonAlbumItem
     public int Id { get; init; }
 
     public string Name { get; init; } = string.Empty;
+
+    public string NormalizedName { get; init; } = string.Empty;
 
     public string DisplayName => IsOwned ? Name : "???";
 

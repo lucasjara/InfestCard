@@ -128,6 +128,7 @@
                             <!-- Fila 1 -->
                             <Border Grid.Row="0" Grid.Column="0"
                                     BackgroundColor="{StaticResource SurfaceColor}"
+                                    Stroke="#343444"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 14"
                                     Padding="6"

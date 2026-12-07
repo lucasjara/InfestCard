@@ -28,6 +28,7 @@ public partial class DragonBallAlbumViewModel(
     private DragonBallAlbumItem? selectedDragonBallItem;
 
     private readonly List<DragonBallAlbumItem> allDragonBall = [];
+    private CancellationTokenSource _searchDebounceCts = new();
     private int ownedDragonBallCount;
     private int catalogCount;
 
@@ -105,7 +106,23 @@ public partial class DragonBallAlbumViewModel(
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    partial void OnSearchTextChanged(string? value) => ApplyFilters();
+    partial void OnSearchTextChanged(string? value) => _ = ApplyFiltersDebouncedAsync();
+
+    private async Task ApplyFiltersDebouncedAsync()
+    {
+        _searchDebounceCts.Cancel();
+        _searchDebounceCts = new CancellationTokenSource();
+
+        try
+        {
+            await Task.Delay(300, _searchDebounceCts.Token);
+            ApplyFilters();
+        }
+        catch (OperationCanceledException)
+        {
+            // Debounce was cancelled, ignore
+        }
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -137,12 +154,14 @@ public partial class DragonBallAlbumViewModel(
             allDragonBall.Clear();
             foreach (var entry in catalog)
             {
-                var isOwned = ownedNames.Contains(NormalizeName(entry.Name));
+                var normalizedName = NormalizeName(entry.Name);
+                var isOwned = ownedNames.Contains(normalizedName);
 
                 allDragonBall.Add(new DragonBallAlbumItem
                 {
                     Id = entry.Id,
                     Name = entry.Name,
+                    NormalizedName = normalizedName,
                     ImageUrl = entry.ImageUrl,
                     Race = entry.Race,
                     IsOwned = isOwned
@@ -255,7 +274,7 @@ public partial class DragonBallAlbumViewModel(
             .ToHashSet();
 
         var filteredDragonBall = allDragonBall.Where(item =>
-            (search.Length == 0 || NormalizeName(item.Name).Contains(search)) &&
+            (search.Length == 0 || item.NormalizedName.Contains(search)) &&
             (selectedRaces.Count == 0 || selectedRaces.Contains(item.Race)))
             .OrderBy(p => p.Id)
             .ToList();
@@ -306,6 +325,8 @@ public sealed class DragonBallAlbumItem
     public int Id { get; init; }
 
     public string Name { get; init; } = string.Empty;
+
+    public string NormalizedName { get; init; } = string.Empty;
 
     public string DisplayName => IsOwned ? Name : "???";
 

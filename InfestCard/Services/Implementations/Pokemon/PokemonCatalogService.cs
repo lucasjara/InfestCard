@@ -13,6 +13,8 @@ public sealed class PokemonCatalogService(HttpClient httpClient) : IPokemonCatal
     private const string ArtworkUrlTemplate =
         "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{0}.png";
 
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
+
     private static readonly JsonSerializerOptions SerializerOptions =
         new(JsonSerializerDefaults.Web);
 
@@ -20,6 +22,9 @@ public sealed class PokemonCatalogService(HttpClient httpClient) : IPokemonCatal
     private readonly string cacheFilePath = Path.Combine(
         FileSystem.AppDataDirectory,
         "pokemon-catalog.json");
+    private readonly string cacheExpiryFilePath = Path.Combine(
+        FileSystem.AppDataDirectory,
+        "pokemon-catalog.expires");
     private IReadOnlyList<PokemonCatalogEntry>? catalog;
 
     public async Task<IReadOnlyList<PokemonCatalogEntry>> GetCatalogAsync(
@@ -91,6 +96,10 @@ public sealed class PokemonCatalogService(HttpClient httpClient) : IPokemonCatal
                 cacheFilePath,
                 serializedCatalog,
                 cancellationToken);
+            await File.WriteAllTextAsync(
+                cacheExpiryFilePath,
+                (DateTimeOffset.UtcNow + CacheTtl).ToString("O"),
+                cancellationToken);
 
             catalog = downloadedCatalog;
             return catalog;
@@ -104,8 +113,26 @@ public sealed class PokemonCatalogService(HttpClient httpClient) : IPokemonCatal
     private async Task<PokemonCatalogEntry[]?> TryReadCacheAsync(
         CancellationToken cancellationToken)
     {
-        if (!File.Exists(cacheFilePath))
+        if (!File.Exists(cacheFilePath) || !File.Exists(cacheExpiryFilePath))
             return null;
+
+        string expiryText;
+        try
+        {
+            expiryText = await File.ReadAllTextAsync(cacheExpiryFilePath, cancellationToken);
+        }
+        catch (IOException)
+        {
+            DeleteCacheFiles();
+            return null;
+        }
+
+        if (!DateTimeOffset.TryParse(expiryText, out var expiresAt) ||
+            expiresAt <= DateTimeOffset.UtcNow)
+        {
+            DeleteCacheFiles();
+            return null;
+        }
 
         await using var stream = File.OpenRead(cacheFilePath);
         PokemonCatalogEntry[]? cachedCatalog;
@@ -118,17 +145,23 @@ public sealed class PokemonCatalogService(HttpClient httpClient) : IPokemonCatal
         }
         catch (JsonException)
         {
-            File.Delete(cacheFilePath);
+            DeleteCacheFiles();
             return null;
         }
 
         if (cachedCatalog is null || !IsValidCatalog(cachedCatalog))
         {
-            File.Delete(cacheFilePath);
+            DeleteCacheFiles();
             return null;
         }
 
         return cachedCatalog;
+    }
+
+    private void DeleteCacheFiles()
+    {
+        try { File.Delete(cacheFilePath); } catch (IOException) { }
+        try { File.Delete(cacheExpiryFilePath); } catch (IOException) { }
     }
 
     private static bool IsValidCatalog(

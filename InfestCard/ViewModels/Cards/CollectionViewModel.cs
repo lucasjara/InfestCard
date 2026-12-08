@@ -52,8 +52,10 @@ public partial class CollectionViewModel : BaseViewModel
 
     public bool IsEmpty => Cards.Count == 0;
 
-    public bool HasPokemonCards => Cards.Any(card =>
-        string.Equals(card.Type, "pokemon", StringComparison.OrdinalIgnoreCase));
+    public bool HasAlbumCards => Cards.Any(card =>
+        string.Equals(card.Type, "pokemon", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(card.Type, "dragonball", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(card.Type, "minecraft", StringComparison.OrdinalIgnoreCase));
 
     public CollectionViewModel(
         ICardStorageService cardStorageService,
@@ -140,7 +142,7 @@ public partial class CollectionViewModel : BaseViewModel
             ApplyFilters();
 
             OnPropertyChanged(nameof(IsEmpty));
-            OnPropertyChanged(nameof(HasPokemonCards));
+            OnPropertyChanged(nameof(HasAlbumCards));
         }
         catch (Exception exception)
         {

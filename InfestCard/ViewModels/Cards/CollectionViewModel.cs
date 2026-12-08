@@ -132,7 +132,7 @@ public partial class CollectionViewModel : BaseViewModel
 
             Cards.Clear();
 
-            foreach (var card in cards)
+            foreach (var card in cards.OrderByDescending(c => c.CreatedAt))
                 Cards.Add(card);
 
             UpdateAvailableTypes();
@@ -268,7 +268,7 @@ public partial class CollectionViewModel : BaseViewModel
 
         FilteredCards.Clear();
 
-        foreach (var card in filtered)
+        foreach (var card in filtered.OrderByDescending(c => c.CreatedAt))
             FilteredCards.Add(card);
     }
 }

@@ -55,7 +55,8 @@ public partial class CollectionViewModel : BaseViewModel
     public bool HasAlbumCards => Cards.Any(card =>
         string.Equals(card.Type, "pokemon", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(card.Type, "dragonball", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(card.Type, "minecraft", StringComparison.OrdinalIgnoreCase));
+        string.Equals(card.Type, "minecraft", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(card.Type, "witcher3", StringComparison.OrdinalIgnoreCase));
 
     public CollectionViewModel(
         ICardStorageService cardStorageService,

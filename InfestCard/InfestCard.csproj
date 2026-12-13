@@ -139,6 +139,12 @@
 	  <MauiXaml Update="Views\Albums\PokemonDetailPage.xaml">
 		<Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
+	  <MauiXaml Update="Views\Albums\WitcherAlbumPage.xaml">
+		<Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	  <MauiXaml Update="Views\Albums\WitcherAlbumFiltersPage.xaml">
+		<Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	</ItemGroup>
 
 	<ItemGroup>

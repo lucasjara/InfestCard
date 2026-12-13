@@ -18,4 +18,8 @@ public partial class AlbumsViewModel(IAppNavigationService appNavigationService)
     [RelayCommand]
     private Task OpenMinecraftAlbumAsync() =>
         appNavigationService.NavigateToMinecraftAlbumAsync();
+
+    [RelayCommand]
+    private Task OpenWitcherAlbumAsync() =>
+        appNavigationService.NavigateToWitcherAlbumAsync();
 }

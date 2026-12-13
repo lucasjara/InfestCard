@@ -104,6 +104,15 @@ public sealed class AppNavigationService(IServiceProvider serviceProvider)
         return PushAsync(page);
     }
 
+    public Task NavigateToWitcherAlbumAsync(
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var page = serviceProvider.GetRequiredService<WitcherAlbumPage>();
+        return PushAsync(page);
+    }
+
     public Task NavigateToPokemonDetailAsync(
         int pokemonId,
         CancellationToken cancellationToken = default)

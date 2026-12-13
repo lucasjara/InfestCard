@@ -104,6 +104,9 @@ public class CollectionViewModelFavoritesTests
         public Task NavigateToMinecraftAlbumAsync(CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
+        public Task NavigateToWitcherAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
         public Task NavigateToPokemonDetailAsync(
             int pokemonId,
             CancellationToken cancellationToken = default) =>

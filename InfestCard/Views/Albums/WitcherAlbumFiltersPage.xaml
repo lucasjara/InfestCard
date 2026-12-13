@@ -121,7 +121,7 @@
 
                             <Label
                                 Grid.Column="1"
-                                Text="{Binding Category, Converter={StaticResource GenerationCountConverter}}"
+                                Text="{Binding ., Converter={StaticResource GenerationCountConverter}}"
                                 TextColor="#A1A1AA"
                                 FontSize="12"
                                 HorizontalOptions="End"

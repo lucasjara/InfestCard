@@ -20,17 +20,20 @@ public partial class WitcherAlbumFiltersPage : ContentPage
 
     private void OnCategoryTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is Border border && border.BindingContext is WitcherCategoryFilter filter)
+        if (sender is not Border border ||
+            border.BindingContext is not WitcherCategoryFilter filter)
         {
-            var selectedCount = FilterOptions.Count(f => f.IsSelected);
-            if (filter.IsSelected && selectedCount <= 1)
-                return;
-
-            if (!filter.IsSelected && selectedCount >= 3)
-                return;
-
-            filter.IsSelected = !filter.IsSelected;
+            return;
         }
+
+        AlbumViewModelHelpers.ToggleExclusiveMultiSelect(
+            FilterOptions,
+            filter,
+            option => option.Category,
+            option => option.IsSelected,
+            (option, isSelected) => option.IsSelected = isSelected,
+            WitcherAlbumViewModel.AllCategoriesOption,
+            maximumSelections: 3);
     }
 
     private async void OnApplyClicked(object? sender, EventArgs e)
@@ -47,11 +50,22 @@ public partial class WitcherAlbumFiltersPage : ContentPage
 
     private void OnClearClicked(object? sender, EventArgs e)
     {
-        foreach (var filter in FilterOptions)
-            filter.IsSelected = false;
-
-        if (FilterOptions.Count > 0)
-            FilterOptions[0].IsSelected = true;
+        var allCategories = FilterOptions.FirstOrDefault(option =>
+            string.Equals(
+                option.Category,
+                WitcherAlbumViewModel.AllCategoriesOption,
+                StringComparison.OrdinalIgnoreCase));
+        if (allCategories is not null)
+        {
+            AlbumViewModelHelpers.ToggleExclusiveMultiSelect(
+                FilterOptions,
+                allCategories,
+                option => option.Category,
+                option => option.IsSelected,
+                (option, isSelected) => option.IsSelected = isSelected,
+                WitcherAlbumViewModel.AllCategoriesOption,
+                maximumSelections: 3);
+        }
     }
 
     private async void OnCancelClicked(object? sender, EventArgs e)

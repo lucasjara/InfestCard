@@ -22,14 +22,14 @@ public partial class DragonBallAlbumFiltersPage : ContentPage
     {
         if (sender is Border border && border.BindingContext is DragonBallRaceFilter filter)
         {
-            var selectedCount = FilterOptions.Count(f => f.IsSelected);
-            if (filter.IsSelected && selectedCount <= 1)
-                return;
-
-            if (!filter.IsSelected && selectedCount >= 3)
-                return;
-
-            filter.IsSelected = !filter.IsSelected;
+            AlbumViewModelHelpers.ToggleExclusiveMultiSelect(
+                FilterOptions,
+                filter,
+                option => option.Race,
+                option => option.IsSelected,
+                (option, isSelected) => option.IsSelected = isSelected,
+                DragonBallAlbumViewModel.AllRacesOption,
+                DragonBallAlbumViewModel.MaximumSelectedRaces);
         }
     }
 
@@ -47,11 +47,17 @@ public partial class DragonBallAlbumFiltersPage : ContentPage
 
     private void OnClearClicked(object? sender, EventArgs e)
     {
-        foreach (var filter in FilterOptions)
-            filter.IsSelected = false;
-
         if (FilterOptions.Count > 0)
-            FilterOptions[0].IsSelected = true;
+        {
+            AlbumViewModelHelpers.ToggleExclusiveMultiSelect(
+                FilterOptions,
+                FilterOptions[0],
+                option => option.Race,
+                option => option.IsSelected,
+                (option, isSelected) => option.IsSelected = isSelected,
+                DragonBallAlbumViewModel.AllRacesOption,
+                DragonBallAlbumViewModel.MaximumSelectedRaces);
+        }
     }
 
     private async void OnCancelClicked(object? sender, EventArgs e)

@@ -22,11 +22,13 @@ public partial class MinecraftAlbumFiltersPage : ContentPage
     {
         if (sender is Border border && border.BindingContext is MinecraftMobFilter filter)
         {
-            var selectedCount = FilterOptions.Count(f => f.IsSelected);
-            if (filter.IsSelected && selectedCount <= 1)
-                return;
-
-            filter.IsSelected = !filter.IsSelected;
+            AlbumViewModelHelpers.ToggleExclusiveMultiSelect(
+                FilterOptions,
+                filter,
+                option => option.MobType,
+                option => option.IsSelected,
+                (option, isSelected) => option.IsSelected = isSelected,
+                MinecraftAlbumViewModel.AllMobTypesOption);
         }
     }
 
@@ -44,11 +46,16 @@ public partial class MinecraftAlbumFiltersPage : ContentPage
 
     private void OnClearClicked(object? sender, EventArgs e)
     {
-        foreach (var filter in FilterOptions)
-            filter.IsSelected = false;
-
         if (FilterOptions.Count > 0)
-            FilterOptions[0].IsSelected = true;
+        {
+            AlbumViewModelHelpers.ToggleExclusiveMultiSelect(
+                FilterOptions,
+                FilterOptions[0],
+                option => option.MobType,
+                option => option.IsSelected,
+                (option, isSelected) => option.IsSelected = isSelected,
+                MinecraftAlbumViewModel.AllMobTypesOption);
+        }
     }
 
     private async void OnCancelClicked(object? sender, EventArgs e)

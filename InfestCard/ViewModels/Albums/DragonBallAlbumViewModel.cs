@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using InfestCard.Models;
@@ -13,9 +11,13 @@ public partial class DragonBallAlbumViewModel(
     IDragonBallCatalogService dragonBallCatalogService,
     ICardStorageService cardStorageService) : BaseViewModel
 {
+    public const string AllRacesOption = "Todas las razas";
+    public const int MaximumSelectedRaces = 3;
     private const int PageSize = 9;
 
-    public ObservableCollection<DragonBallAlbumPageData> DragonBallPages { get; } = [];
+    [ObservableProperty]
+    private ObservableCollection<DragonBallAlbumPageData> dragonBallPages = [];
+
     public ObservableCollection<DragonBallRaceFilter> AvailableRaces { get; } = [];
 
     [ObservableProperty]
@@ -28,7 +30,8 @@ public partial class DragonBallAlbumViewModel(
     private DragonBallAlbumItem? selectedDragonBallItem;
 
     private readonly List<DragonBallAlbumItem> allDragonBall = [];
-    private CancellationTokenSource _searchDebounceCts = new();
+    private readonly AlbumSearchDebouncer searchDebouncer =
+        new(TimeSpan.FromMilliseconds(300));
     private int ownedDragonBallCount;
     private int catalogCount;
 
@@ -92,8 +95,8 @@ public partial class DragonBallAlbumViewModel(
                 .Select(r => r.Race)
                 .ToList();
 
-            if (selectedRaces.Contains("Todas las razas"))
-                return "Todas las razas";
+            if (selectedRaces.Contains(AllRacesOption))
+                return AllRacesOption;
 
             return selectedRaces.Count switch
             {
@@ -106,23 +109,8 @@ public partial class DragonBallAlbumViewModel(
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    partial void OnSearchTextChanged(string? value) => _ = ApplyFiltersDebouncedAsync();
-
-    private async Task ApplyFiltersDebouncedAsync()
-    {
-        _searchDebounceCts.Cancel();
-        _searchDebounceCts = new CancellationTokenSource();
-
-        try
-        {
-            await Task.Delay(300, _searchDebounceCts.Token);
-            ApplyFilters();
-        }
-        catch (OperationCanceledException)
-        {
-            // Debounce was cancelled, ignore
-        }
-    }
+    partial void OnSearchTextChanged(string? value) =>
+        _ = searchDebouncer.RunAsync(ApplyFilters);
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -147,14 +135,14 @@ public partial class DragonBallAlbumViewModel(
                 .ToArray();
 
             var ownedNames = ownedDragonBall
-                .Select(card => NormalizeName(card.Name))
+                .Select(card => AlbumViewModelHelpers.NormalizeSearchText(card.Name))
                 .Where(name => name.Length > 0)
                 .ToHashSet(StringComparer.Ordinal);
 
             allDragonBall.Clear();
             foreach (var entry in catalog)
             {
-                var normalizedName = NormalizeName(entry.Name);
+                var normalizedName = AlbumViewModelHelpers.NormalizeSearchText(entry.Name);
                 var isOwned = ownedNames.Contains(normalizedName);
 
                 allDragonBall.Add(new DragonBallAlbumItem
@@ -203,13 +191,16 @@ public partial class DragonBallAlbumViewModel(
 
         AvailableRaces.Clear();
 
-        // Opción especial "Todas las razas" al principio
+        selectedRaces.RemoveWhere(race => string.Equals(
+            race,
+            AllRacesOption,
+            StringComparison.OrdinalIgnoreCase));
+
         AvailableRaces.Add(new DragonBallRaceFilter
         {
-            Race = "Todas las razas",
+            Race = AllRacesOption,
             TotalCount = allDragonBall.Count,
-            OwnedCount = allDragonBall.Count(d => d.IsOwned),
-            IsSelected = selectedRaces.Contains("Todas las razas") || selectedRaces.Count == 0
+            OwnedCount = allDragonBall.Count(dragonBall => dragonBall.IsOwned)
         });
 
         foreach (var raceGroup in raceGroups)
@@ -222,43 +213,30 @@ public partial class DragonBallAlbumViewModel(
             {
                 Race = race,
                 TotalCount = totalCount,
-                OwnedCount = ownedCount,
-                IsSelected = selectedRaces.Contains(race)
+                OwnedCount = ownedCount
             });
         }
 
-        if (!AvailableRaces.Any(filter => filter.IsSelected) &&
-            AvailableRaces.Count > 0)
-        {
-            AvailableRaces[0].IsSelected = true;
-        }
+        AlbumViewModelHelpers.ApplyExclusiveMultiSelect(
+            AvailableRaces,
+            selectedRaces,
+            filter => filter.Race,
+            (filter, isSelected) => filter.IsSelected = isSelected,
+            AllRacesOption,
+            MaximumSelectedRaces);
 
         OnPropertyChanged(nameof(SelectedRaceLabel));
     }
 
     public void ApplyRaceFilters(IEnumerable<string> races)
     {
-        var availableRaceNames = AvailableRaces
-            .Select(filter => filter.Race)
-            .ToHashSet(StringComparer.Ordinal);
-        var racesList = races
-            .Where(availableRaceNames.Contains)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        // Si "Todas las razas" está seleccionada, solo dejar esa opción
-        if (racesList.Contains("Todas las razas"))
-        {
-            racesList = new List<string> { "Todas las razas" };
-        }
-
-        if (racesList.Count == 0 && AvailableRaces.Count > 0)
-            racesList.Add(AvailableRaces[0].Race);
-
-        foreach (var filter in AvailableRaces)
-        {
-            filter.IsSelected = racesList.Contains(filter.Race);
-        }
+        AlbumViewModelHelpers.ApplyExclusiveMultiSelect(
+            AvailableRaces,
+            races,
+            filter => filter.Race,
+            (filter, isSelected) => filter.IsSelected = isSelected,
+            AllRacesOption,
+            MaximumSelectedRaces);
 
         OnPropertyChanged(nameof(SelectedRaceLabel));
         ApplyFilters();
@@ -266,31 +244,29 @@ public partial class DragonBallAlbumViewModel(
 
     private void ApplyFilters()
     {
-        var search = NormalizeName(SearchText ?? string.Empty);
+        var search = AlbumViewModelHelpers.NormalizeSearchText(SearchText ?? string.Empty);
 
         var selectedRaces = AvailableRaces
-            .Where(r => r.IsSelected && r.Race != "Todas las razas")
-            .Select(r => r.Race)
-            .ToHashSet();
+            .Where(race => race.IsSelected && !string.Equals(
+                race.Race,
+                AllRacesOption,
+                StringComparison.OrdinalIgnoreCase))
+            .Select(race => race.Race)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var filteredDragonBall = allDragonBall.Where(item =>
-            (search.Length == 0 || item.NormalizedName.Contains(search)) &&
-            (selectedRaces.Count == 0 || selectedRaces.Contains(item.Race)))
-            .OrderBy(p => p.Id)
+                (search.Length == 0 || item.NormalizedName.Contains(search)) &&
+                (selectedRaces.Count == 0 || selectedRaces.Contains(item.Race)))
+            .OrderBy(item => item.Id)
             .ToList();
 
-        DragonBallPages.Clear();
+        DragonBallPages = new ObservableCollection<DragonBallAlbumPageData>(
+            AlbumViewModelHelpers.CreatePages(
+                filteredDragonBall,
+                PageSize,
+                pageItems => new DragonBallAlbumPageData(pageItems)));
 
         SelectedDragonBallItem = null;
-
-        for (var i = 0; i < filteredDragonBall.Count; i += PageSize)
-        {
-            var pageItems = new DragonBallAlbumItem?[PageSize];
-            for (var j = 0; j < PageSize && (i + j) < filteredDragonBall.Count; j++)
-                pageItems[j] = filteredDragonBall[i + j];
-
-            DragonBallPages.Add(new DragonBallAlbumPageData(pageItems));
-        }
 
         if (CurrentPage >= DragonBallPages.Count)
             CurrentPage = Math.Max(0, DragonBallPages.Count - 1);
@@ -301,23 +277,6 @@ public partial class DragonBallAlbumViewModel(
         OnPropertyChanged(nameof(CanGoNext));
     }
 
-    private static string NormalizeName(string name)
-    {
-        var normalized = name.Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(normalized.Length);
-
-        foreach (var character in normalized)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) !=
-                UnicodeCategory.NonSpacingMark &&
-                char.IsLetterOrDigit(character))
-            {
-                builder.Append(char.ToLowerInvariant(character));
-            }
-        }
-
-        return builder.ToString();
-    }
 }
 
 public sealed class DragonBallAlbumItem

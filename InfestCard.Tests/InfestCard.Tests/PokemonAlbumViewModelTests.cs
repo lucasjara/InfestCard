@@ -49,6 +49,7 @@ public class PokemonAlbumViewModelTests
 
         await viewModel.LoadCommand.ExecuteAsync(null);
         viewModel.SearchText = "PIKA";
+        await Task.Delay(TimeSpan.FromMilliseconds(350));
 
         Assert.Equal("pikachu", Assert.Single(GetPokemon(viewModel)).Name);
     }
@@ -251,6 +252,9 @@ public class PokemonAlbumViewModelTests
             Task.CompletedTask;
 
         public Task NavigateToMinecraftAlbumAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task NavigateToWitcherAlbumAsync(CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
         public Task NavigateToPokemonDetailAsync(

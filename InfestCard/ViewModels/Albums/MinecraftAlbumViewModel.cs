@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using InfestCard.Models;
@@ -13,9 +11,12 @@ public partial class MinecraftAlbumViewModel(
     IMinecraftCatalogService minecraftCatalogService,
     ICardStorageService cardStorageService) : BaseViewModel
 {
+    public const string AllMobTypesOption = "Todos los tipos";
     private const int PageSize = 9;
 
-    public ObservableCollection<MinecraftAlbumPageData> MinecraftPages { get; } = [];
+    [ObservableProperty]
+    private ObservableCollection<MinecraftAlbumPageData> minecraftPages = [];
+
     public ObservableCollection<MinecraftMobFilter> AvailableMobTypes { get; } = [];
 
     [ObservableProperty]
@@ -28,7 +29,8 @@ public partial class MinecraftAlbumViewModel(
     private MinecraftAlbumItem? selectedMinecraftItem;
 
     private readonly List<MinecraftAlbumItem> allMinecraft = [];
-    private CancellationTokenSource _searchDebounceCts = new();
+    private readonly AlbumSearchDebouncer searchDebouncer =
+        new(TimeSpan.FromMilliseconds(300));
     private int ownedMinecraftCount;
     private int catalogCount;
 
@@ -92,8 +94,8 @@ public partial class MinecraftAlbumViewModel(
                 .Select(t => t.MobType)
                 .ToList();
 
-            if (selectedTypes.Contains("Todos los tipos"))
-                return "Todos los tipos";
+            if (selectedTypes.Contains(AllMobTypesOption))
+                return AllMobTypesOption;
 
             return selectedTypes.Count switch
             {
@@ -106,23 +108,8 @@ public partial class MinecraftAlbumViewModel(
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    partial void OnSearchTextChanged(string? value) => _ = ApplyFiltersDebouncedAsync();
-
-    private async Task ApplyFiltersDebouncedAsync()
-    {
-        _searchDebounceCts.Cancel();
-        _searchDebounceCts = new CancellationTokenSource();
-
-        try
-        {
-            await Task.Delay(300, _searchDebounceCts.Token);
-            ApplyFilters();
-        }
-        catch (OperationCanceledException)
-        {
-            // Debounce was cancelled, ignore
-        }
-    }
+    partial void OnSearchTextChanged(string? value) =>
+        _ = searchDebouncer.RunAsync(ApplyFilters);
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -147,14 +134,14 @@ public partial class MinecraftAlbumViewModel(
                 .ToArray();
 
             var ownedNames = ownedMinecraft
-                .Select(card => NormalizeName(card.Name))
+                .Select(card => AlbumViewModelHelpers.NormalizeSearchText(card.Name))
                 .Where(name => name.Length > 0)
                 .ToHashSet(StringComparer.Ordinal);
 
             allMinecraft.Clear();
             foreach (var entry in catalog)
             {
-                var normalizedName = NormalizeName(entry.Name);
+                var normalizedName = AlbumViewModelHelpers.NormalizeSearchText(entry.Name);
                 var isOwned = ownedNames.Contains(normalizedName);
 
                 allMinecraft.Add(new MinecraftAlbumItem
@@ -203,13 +190,16 @@ public partial class MinecraftAlbumViewModel(
 
         AvailableMobTypes.Clear();
 
-        // Opción especial "Todos los tipos" al principio
+        selectedTypes.RemoveWhere(type => string.Equals(
+            type,
+            AllMobTypesOption,
+            StringComparison.OrdinalIgnoreCase));
+
         AvailableMobTypes.Add(new MinecraftMobFilter
         {
-            MobType = "Todos los tipos",
+            MobType = AllMobTypesOption,
             TotalCount = allMinecraft.Count,
-            OwnedCount = allMinecraft.Count(m => m.IsOwned),
-            IsSelected = selectedTypes.Contains("Todos los tipos") || selectedTypes.Count == 0
+            OwnedCount = allMinecraft.Count(minecraft => minecraft.IsOwned)
         });
 
         foreach (var typeGroup in typeGroups)
@@ -222,43 +212,28 @@ public partial class MinecraftAlbumViewModel(
             {
                 MobType = type,
                 TotalCount = totalCount,
-                OwnedCount = ownedCount,
-                IsSelected = selectedTypes.Contains(type)
+                OwnedCount = ownedCount
             });
         }
 
-        if (!AvailableMobTypes.Any(filter => filter.IsSelected) &&
-            AvailableMobTypes.Count > 0)
-        {
-            AvailableMobTypes[0].IsSelected = true;
-        }
+        AlbumViewModelHelpers.ApplyExclusiveMultiSelect(
+            AvailableMobTypes,
+            selectedTypes,
+            filter => filter.MobType,
+            (filter, isSelected) => filter.IsSelected = isSelected,
+            AllMobTypesOption);
 
         OnPropertyChanged(nameof(SelectedMobTypeLabel));
     }
 
     public void ApplyMobTypeFilters(IEnumerable<string> mobTypes)
     {
-        var availableTypeNames = AvailableMobTypes
-            .Select(filter => filter.MobType)
-            .ToHashSet(StringComparer.Ordinal);
-        var typesList = mobTypes
-            .Where(availableTypeNames.Contains)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        // Si "Todos los tipos" está seleccionada, solo dejar esa opción
-        if (typesList.Contains("Todos los tipos"))
-        {
-            typesList = new List<string> { "Todos los tipos" };
-        }
-
-        if (typesList.Count == 0 && AvailableMobTypes.Count > 0)
-            typesList.Add(AvailableMobTypes[0].MobType);
-
-        foreach (var filter in AvailableMobTypes)
-        {
-            filter.IsSelected = typesList.Contains(filter.MobType);
-        }
+        AlbumViewModelHelpers.ApplyExclusiveMultiSelect(
+            AvailableMobTypes,
+            mobTypes,
+            filter => filter.MobType,
+            (filter, isSelected) => filter.IsSelected = isSelected,
+            AllMobTypesOption);
 
         OnPropertyChanged(nameof(SelectedMobTypeLabel));
         ApplyFilters();
@@ -266,31 +241,29 @@ public partial class MinecraftAlbumViewModel(
 
     private void ApplyFilters()
     {
-        var search = NormalizeName(SearchText ?? string.Empty);
+        var search = AlbumViewModelHelpers.NormalizeSearchText(SearchText ?? string.Empty);
 
         var selectedTypes = AvailableMobTypes
-            .Where(t => t.IsSelected && t.MobType != "Todos los tipos")
-            .Select(t => t.MobType)
-            .ToHashSet();
+            .Where(type => type.IsSelected && !string.Equals(
+                type.MobType,
+                AllMobTypesOption,
+                StringComparison.OrdinalIgnoreCase))
+            .Select(type => type.MobType)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var filteredMinecraft = allMinecraft.Where(item =>
-            (search.Length == 0 || item.NormalizedName.Contains(search)) &&
-            (selectedTypes.Count == 0 || selectedTypes.Contains(item.MobType)))
-            .OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
+                (search.Length == 0 || item.NormalizedName.Contains(search)) &&
+                (selectedTypes.Count == 0 || selectedTypes.Contains(item.MobType)))
+            .OrderBy(item => item.Id, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        MinecraftPages.Clear();
+        MinecraftPages = new ObservableCollection<MinecraftAlbumPageData>(
+            AlbumViewModelHelpers.CreatePages(
+                filteredMinecraft,
+                PageSize,
+                pageItems => new MinecraftAlbumPageData(pageItems)));
 
         SelectedMinecraftItem = null;
-
-        for (var i = 0; i < filteredMinecraft.Count; i += PageSize)
-        {
-            var pageItems = new MinecraftAlbumItem?[PageSize];
-            for (var j = 0; j < PageSize && (i + j) < filteredMinecraft.Count; j++)
-                pageItems[j] = filteredMinecraft[i + j];
-
-            MinecraftPages.Add(new MinecraftAlbumPageData(pageItems));
-        }
 
         if (CurrentPage >= MinecraftPages.Count)
             CurrentPage = Math.Max(0, MinecraftPages.Count - 1);
@@ -301,23 +274,6 @@ public partial class MinecraftAlbumViewModel(
         OnPropertyChanged(nameof(CanGoNext));
     }
 
-    private static string NormalizeName(string name)
-    {
-        var normalized = name.Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(normalized.Length);
-
-        foreach (var character in normalized)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) !=
-                UnicodeCategory.NonSpacingMark &&
-                char.IsLetterOrDigit(character))
-            {
-                builder.Append(char.ToLowerInvariant(character));
-            }
-        }
-
-        return builder.ToString();
-    }
 }
 
 public sealed class MinecraftAlbumItem

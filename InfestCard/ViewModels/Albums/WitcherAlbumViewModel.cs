@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using InfestCard.Models;
@@ -13,9 +11,13 @@ public partial class WitcherAlbumViewModel(
     IWitcherCatalogService witcherCatalogService,
     ICardStorageService cardStorageService) : BaseViewModel
 {
+    public const string AllCategoriesOption = "Todas las categorías";
     private const int PageSize = 9;
+    private const int MaximumSelectedCategories = 3;
 
-    public ObservableCollection<WitcherAlbumPageData> WitcherPages { get; } = [];
+    [ObservableProperty]
+    private ObservableCollection<WitcherAlbumPageData> witcherPages = [];
+
     public ObservableCollection<WitcherCategoryFilter> AvailableCategories { get; } = [];
 
     [ObservableProperty]
@@ -28,7 +30,8 @@ public partial class WitcherAlbumViewModel(
     private WitcherAlbumItem? selectedWitcherItem;
 
     private readonly List<WitcherAlbumItem> allWitcher = [];
-    private CancellationTokenSource _searchDebounceCts = new();
+    private readonly AlbumSearchDebouncer searchDebouncer =
+        new(TimeSpan.FromMilliseconds(300));
     private int ownedWitcherCount;
     private int catalogCount;
 
@@ -106,8 +109,8 @@ public partial class WitcherAlbumViewModel(
                 .Select(c => c.Category)
                 .ToList();
 
-            if (selectedCategories.Contains("Todas las categorías"))
-                return "Todas las categorías";
+            if (selectedCategories.Contains(AllCategoriesOption))
+                return AllCategoriesOption;
 
             return selectedCategories.Count switch
             {
@@ -120,23 +123,8 @@ public partial class WitcherAlbumViewModel(
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    partial void OnSearchTextChanged(string? value) => _ = ApplyFiltersDebouncedAsync();
-
-    private async Task ApplyFiltersDebouncedAsync()
-    {
-        _searchDebounceCts.Cancel();
-        _searchDebounceCts = new CancellationTokenSource();
-
-        try
-        {
-            await Task.Delay(300, _searchDebounceCts.Token);
-            ApplyFilters();
-        }
-        catch (OperationCanceledException)
-        {
-            // Debounce was cancelled, ignore
-        }
-    }
+    partial void OnSearchTextChanged(string? value) =>
+        _ = searchDebouncer.RunAsync(ApplyFilters);
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -161,14 +149,14 @@ public partial class WitcherAlbumViewModel(
                 .ToArray();
 
             var ownedNames = ownedWitcher
-                .Select(card => NormalizeName(card.Name))
+                .Select(card => AlbumViewModelHelpers.NormalizeSearchText(card.Name))
                 .Where(name => name.Length > 0)
                 .ToHashSet(StringComparer.Ordinal);
 
             allWitcher.Clear();
             foreach (var entry in catalog)
             {
-                var normalizedName = NormalizeName(entry.Name);
+                var normalizedName = AlbumViewModelHelpers.NormalizeSearchText(entry.Name);
                 var isOwned = ownedNames.Contains(normalizedName);
 
                 allWitcher.Add(new WitcherAlbumItem
@@ -205,9 +193,12 @@ public partial class WitcherAlbumViewModel(
     private void UpdateAvailableCategories()
     {
         var selectedCategories = AvailableCategories
-            .Where(filter => filter.IsSelected)
+            .Where(filter => filter.IsSelected && !string.Equals(
+                filter.Category,
+                AllCategoriesOption,
+                StringComparison.OrdinalIgnoreCase))
             .Select(filter => filter.Category)
-            .ToHashSet(StringComparer.Ordinal);
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var categoryGroups = allWitcher
             .Where(witcher => !string.IsNullOrWhiteSpace(witcher.Category))
@@ -217,13 +208,11 @@ public partial class WitcherAlbumViewModel(
 
         AvailableCategories.Clear();
 
-        // Opción especial "Todas las categorías" al principio
         AvailableCategories.Add(new WitcherCategoryFilter
         {
-            Category = "Todas las categorías",
+            Category = AllCategoriesOption,
             TotalCount = allWitcher.Count,
-            OwnedCount = allWitcher.Count(w => w.IsOwned),
-            IsSelected = selectedCategories.Contains("Todas las categorías") || selectedCategories.Count == 0
+            OwnedCount = allWitcher.Count(witcher => witcher.IsOwned)
         });
 
         foreach (var categoryGroup in categoryGroups)
@@ -236,43 +225,30 @@ public partial class WitcherAlbumViewModel(
             {
                 Category = category,
                 TotalCount = totalCount,
-                OwnedCount = ownedCount,
-                IsSelected = selectedCategories.Contains(category)
+                OwnedCount = ownedCount
             });
         }
 
-        if (!AvailableCategories.Any(filter => filter.IsSelected) &&
-            AvailableCategories.Count > 0)
-        {
-            AvailableCategories[0].IsSelected = true;
-        }
+        AlbumViewModelHelpers.ApplyExclusiveMultiSelect(
+            AvailableCategories,
+            selectedCategories,
+            filter => filter.Category,
+            (filter, isSelected) => filter.IsSelected = isSelected,
+            AllCategoriesOption,
+            MaximumSelectedCategories);
 
         OnPropertyChanged(nameof(SelectedCategoryLabel));
     }
 
     public void ApplyCategoryFilters(IEnumerable<string> categories)
     {
-        var availableCategoryNames = AvailableCategories
-            .Select(filter => filter.Category)
-            .ToHashSet(StringComparer.Ordinal);
-        var categoriesList = categories
-            .Where(availableCategoryNames.Contains)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        // Si "Todas las categorías" está seleccionada, solo dejar esa opción
-        if (categoriesList.Contains("Todas las categorías"))
-        {
-            categoriesList = new List<string> { "Todas las categorías" };
-        }
-
-        if (categoriesList.Count == 0 && AvailableCategories.Count > 0)
-            categoriesList.Add(AvailableCategories[0].Category);
-
-        foreach (var filter in AvailableCategories)
-        {
-            filter.IsSelected = categoriesList.Contains(filter.Category);
-        }
+        AlbumViewModelHelpers.ApplyExclusiveMultiSelect(
+            AvailableCategories,
+            categories,
+            filter => filter.Category,
+            (filter, isSelected) => filter.IsSelected = isSelected,
+            AllCategoriesOption,
+            MaximumSelectedCategories);
 
         OnPropertyChanged(nameof(SelectedCategoryLabel));
         ApplyFilters();
@@ -280,31 +256,29 @@ public partial class WitcherAlbumViewModel(
 
     private void ApplyFilters()
     {
-        var search = NormalizeName(SearchText ?? string.Empty);
+        var search = AlbumViewModelHelpers.NormalizeSearchText(SearchText ?? string.Empty);
 
         var selectedCategories = AvailableCategories
-            .Where(c => c.IsSelected && c.Category != "Todas las categorías")
+            .Where(c => c.IsSelected && !string.Equals(
+                c.Category,
+                AllCategoriesOption,
+                StringComparison.OrdinalIgnoreCase))
             .Select(c => c.Category)
-            .ToHashSet();
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var filteredWitcher = allWitcher.Where(item =>
-            (search.Length == 0 || item.NormalizedName.Contains(search)) &&
-            (selectedCategories.Count == 0 || selectedCategories.Contains(item.Category)))
-            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                (search.Length == 0 || item.NormalizedName.Contains(search)) &&
+                (selectedCategories.Count == 0 || selectedCategories.Contains(item.Category)))
+            .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        WitcherPages.Clear();
+        WitcherPages = new ObservableCollection<WitcherAlbumPageData>(
+            AlbumViewModelHelpers.CreatePages(
+                filteredWitcher,
+                PageSize,
+                pageItems => new WitcherAlbumPageData(pageItems)));
 
         SelectedWitcherItem = null;
-
-        for (var i = 0; i < filteredWitcher.Count; i += PageSize)
-        {
-            var pageItems = new WitcherAlbumItem?[PageSize];
-            for (var j = 0; j < PageSize && (i + j) < filteredWitcher.Count; j++)
-                pageItems[j] = filteredWitcher[i + j];
-
-            WitcherPages.Add(new WitcherAlbumPageData(pageItems));
-        }
 
         if (CurrentPage >= WitcherPages.Count)
             CurrentPage = Math.Max(0, WitcherPages.Count - 1);
@@ -320,23 +294,6 @@ public partial class WitcherAlbumViewModel(
             ? displayName
             : category;
 
-    private static string NormalizeName(string name)
-    {
-        var normalized = name.Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(normalized.Length);
-
-        foreach (var character in normalized)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) !=
-                UnicodeCategory.NonSpacingMark &&
-                char.IsLetterOrDigit(character))
-            {
-                builder.Append(char.ToLowerInvariant(character));
-            }
-        }
-
-        return builder.ToString();
-    }
 }
 
 public sealed class WitcherAlbumItem

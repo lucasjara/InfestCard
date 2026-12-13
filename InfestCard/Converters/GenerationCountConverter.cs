@@ -21,6 +21,11 @@ public class GenerationCountConverter : IValueConverter
             return minecraftFilter.TotalCount > 0 ? $"{minecraftFilter.OwnedCount}/{minecraftFilter.TotalCount}" : "";
         }
 
+        if (value is InfestCard.Models.WitcherCategoryFilter witcherFilter)
+        {
+            return witcherFilter.TotalCount > 0 ? $"{witcherFilter.OwnedCount}/{witcherFilter.TotalCount}" : "";
+        }
+
         return "";
     }
 

@@ -27,7 +27,7 @@ public sealed class AppDatabase
         {
             if (!isInitialized)
             {
-                await connection.ExecuteAsync("PRAGMA journal_mode=WAL;");
+                await connection.EnableWriteAheadLoggingAsync();
                 await connection.CreateTableAsync<CardEntity>();
                 await connection.ExecuteAsync(
                     "CREATE INDEX IF NOT EXISTS IX_Cards_Type ON Cards(Type);");

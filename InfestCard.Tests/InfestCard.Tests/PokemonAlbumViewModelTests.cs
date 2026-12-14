@@ -167,6 +167,32 @@ public class PokemonAlbumViewModelTests
         Assert.Equal([25], navigationService.PokemonDetailIds);
     }
 
+    [Fact]
+    public async Task LoadAsync_ResolvesLocalImagePathFromCardImageService()
+    {
+        var imageService = new TestCardImageService();
+        var viewModel = new PokemonAlbumViewModel(
+            new TestPokemonCatalogService(
+            [
+                new PokemonCatalogEntry
+                {
+                    Id = 25,
+                    Name = "pikachu",
+                    ImageUrl = "https://example.com/pikachu.png"
+                }
+            ]),
+            new TestCardStorageService([]),
+            new TestAppNavigationService(),
+            imageService);
+
+        await viewModel.LoadCommand.ExecuteAsync(null);
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+        var item = Assert.Single(GetPokemon(viewModel));
+        Assert.Equal("local-pokemon-25.img", item.DisplayImageUrl);
+        Assert.Equal("local-pokemon-25.img", item.LocalImagePath);
+    }
+
     private static PokemonAlbumViewModel CreateViewModel(
         IReadOnlyList<PokemonCatalogEntry> catalog,
         Card[] cards,
@@ -182,6 +208,20 @@ public class PokemonAlbumViewModelTests
             .SelectMany(page => page.Items)
             .OfType<PokemonAlbumItem>()
             .ToArray();
+
+    private sealed class TestCardImageService : ICardImageService
+    {
+        public Task<Card> PrepareImageAsync(
+            Card card,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(card);
+
+        public Task<string?> GetOrDownloadImageAsync(
+            string key,
+            string imageUrl,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<string?>($"local-{key}.img");
+    }
 
     private sealed class TestPokemonCatalogService(
         IReadOnlyList<PokemonCatalogEntry> catalog) : IPokemonCatalogService

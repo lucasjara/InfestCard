@@ -29,6 +29,8 @@
     <Compile Include="..\..\InfestCard\Services\Interfaces\Pokemon\IPokemonCatalogService.cs" Link="IPokemonCatalogService.cs" />
     <Compile Include="..\..\InfestCard\Services\Interfaces\Pokemon\IPokemonDetailService.cs" Link="IPokemonDetailService.cs" />
     <Compile Include="..\..\InfestCard\Models\WitcherCatalogEntry.cs" Link="WitcherCatalogEntry.cs" />
+    <Compile Include="..\..\InfestCard\Models\AlbumItemBase.cs" Link="AlbumItemBase.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\ICardImageService.cs" Link="ICardImageService.cs" />
     <Compile Include="..\..\InfestCard\Models\WitcherCategoryFilter.cs" Link="WitcherCategoryFilter.cs" />
     <Compile Include="..\..\InfestCard\Services\Interfaces\Witcher\IWitcherCatalogService.cs" Link="IWitcherCatalogService.cs" />
     <Compile Include="..\..\InfestCard\ViewModels\Albums\AlbumViewModelHelpers.cs" Link="AlbumViewModelHelpers.cs" />

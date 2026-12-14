@@ -64,6 +64,28 @@ public sealed class CardImageService(HttpClient httpClient) : ICardImageService
         return CopyWithLocalImagePath(card, GetPlaceholderResource());
     }
 
+    public async Task<string?> GetOrDownloadImageAsync(
+        string key,
+        string imageUrl,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var imageUri) ||
+            (imageUri.Scheme != Uri.UriSchemeHttp && imageUri.Scheme != Uri.UriSchemeHttps))
+        {
+            return null;
+        }
+
+        if (IsBlockedUri(imageUri))
+        {
+            return null;
+        }
+
+        return await DownloadIfNeededAsync(key, imageUri, cancellationToken);
+    }
+
     private static bool IsBlockedUri(Uri uri)
     {
         if (BlockedHosts.Contains(uri.Host))

@@ -11,7 +11,8 @@ namespace InfestCard.ViewModels.Albums;
 public partial class PokemonAlbumViewModel(
     IPokemonCatalogService pokemonCatalogService,
     ICardStorageService cardStorageService,
-    IAppNavigationService appNavigationService) : BaseViewModel
+    IAppNavigationService appNavigationService,
+    ICardImageService? cardImageService = null) : BaseViewModel
 {
     private const int MaximumSelectedGenerations = 3;
     private const int PageSize = 9;
@@ -157,6 +158,7 @@ public partial class PokemonAlbumViewModel(
             ApplyFilters();
             CurrentPage = 0;
             OnPropertyChanged(nameof(ProgressLabel));
+            _ = ResolveLocalImagesAsync(allPokemon.ToArray());
         }
         catch (Exception exception)
         {
@@ -168,6 +170,39 @@ public partial class PokemonAlbumViewModel(
         {
             IsBusy = false;
         }
+    }
+
+    private async Task ResolveLocalImagesAsync(
+        IReadOnlyList<PokemonAlbumItem> items)
+    {
+        if (cardImageService is null)
+            return;
+
+        using var semaphore = new SemaphoreSlim(4);
+        var tasks = items
+            .Where(item => !string.IsNullOrWhiteSpace(item.ImageUrl))
+            .Select(async item =>
+            {
+                await semaphore.WaitAsync();
+                try
+                {
+                    var path = await cardImageService.GetOrDownloadImageAsync(
+                        $"pokemon-{item.Id}",
+                        item.ImageUrl);
+                    if (path is not null)
+                        item.SetLocalImagePath(path);
+                }
+                catch (Exception exception)
+                {
+                    System.Diagnostics.Debug.WriteLine(exception);
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            });
+
+        await Task.WhenAll(tasks);
     }
 
     private void UpdateAvailableGenerations()
@@ -304,23 +339,11 @@ public partial class PokemonAlbumViewModel(
     };
 }
 
-public sealed class PokemonAlbumItem
+public sealed class PokemonAlbumItem : AlbumItemBase
 {
     public int Id { get; init; }
 
-    public string Name { get; init; } = string.Empty;
-
-    public string NormalizedName { get; init; } = string.Empty;
-
-    public string DisplayName => IsOwned ? Name : "???";
-
-    public string ImageUrl { get; init; } = string.Empty;
-
-    public bool IsOwned { get; init; }
-
     public string Generation { get; init; } = string.Empty;
-
-    public bool IsSelected { get; set; }
 }
 
 public sealed class PokemonAlbumPageData

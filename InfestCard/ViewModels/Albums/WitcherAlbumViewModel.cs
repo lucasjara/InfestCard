@@ -9,7 +9,8 @@ namespace InfestCard.ViewModels.Albums;
 
 public partial class WitcherAlbumViewModel(
     IWitcherCatalogService witcherCatalogService,
-    ICardStorageService cardStorageService) : BaseViewModel
+    ICardStorageService cardStorageService,
+    ICardImageService? cardImageService = null) : BaseViewModel
 {
     public const string AllCategoriesOption = "Todas las categorías";
     private const int PageSize = 9;
@@ -177,6 +178,7 @@ public partial class WitcherAlbumViewModel(
             ApplyFilters();
             CurrentPage = 0;
             OnPropertyChanged(nameof(ProgressLabel));
+            _ = ResolveLocalImagesAsync(allWitcher.ToArray());
         }
         catch (Exception exception)
         {
@@ -188,6 +190,39 @@ public partial class WitcherAlbumViewModel(
         {
             IsBusy = false;
         }
+    }
+
+    private async Task ResolveLocalImagesAsync(
+        IReadOnlyList<WitcherAlbumItem> items)
+    {
+        if (cardImageService is null)
+            return;
+
+        using var semaphore = new SemaphoreSlim(4);
+        var tasks = items
+            .Where(item => !string.IsNullOrWhiteSpace(item.ImageUrl))
+            .Select(async item =>
+            {
+                await semaphore.WaitAsync();
+                try
+                {
+                    var path = await cardImageService.GetOrDownloadImageAsync(
+                        $"witcher3-{item.Id}",
+                        item.ImageUrl);
+                    if (path is not null)
+                        item.SetLocalImagePath(path);
+                }
+                catch (Exception exception)
+                {
+                    System.Diagnostics.Debug.WriteLine(exception);
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            });
+
+        await Task.WhenAll(tasks);
     }
 
     private void UpdateAvailableCategories()
@@ -296,23 +331,11 @@ public partial class WitcherAlbumViewModel(
 
 }
 
-public sealed class WitcherAlbumItem
+public sealed class WitcherAlbumItem : AlbumItemBase
 {
     public string Id { get; init; } = string.Empty;
 
-    public string Name { get; init; } = string.Empty;
-
-    public string NormalizedName { get; init; } = string.Empty;
-
-    public string DisplayName => IsOwned ? Name : "???";
-
-    public string ImageUrl { get; init; } = string.Empty;
-
-    public bool IsOwned { get; init; }
-
     public string Category { get; init; } = string.Empty;
-
-    public bool IsSelected { get; set; }
 }
 
 public sealed class WitcherAlbumPageData

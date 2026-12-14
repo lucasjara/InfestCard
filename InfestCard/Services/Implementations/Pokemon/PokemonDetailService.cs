@@ -17,11 +17,17 @@ public sealed class PokemonDetailService(HttpClient httpClient) : IPokemonDetail
             PropertyNameCaseInsensitive = true
         };
 
+    private const int MaxCachedDetails = 100;
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromDays(7);
+
     private readonly SemaphoreSlim loadLock = new(1, 1);
+    private readonly object cacheLock = new();
     private readonly string cacheDirectory = Path.Combine(
         FileSystem.AppDataDirectory,
         "pokemon-detail-cache");
     private readonly Dictionary<int, PokemonDetail> detailCache = [];
+    private readonly Dictionary<int, LinkedListNode<int>> cacheOrderNodes = [];
+    private readonly LinkedList<int> cacheOrder = [];
 
     public async Task<PokemonDetail?> GetPokemonDetailAsync(
         int pokemonId,
@@ -30,19 +36,19 @@ public sealed class PokemonDetailService(HttpClient httpClient) : IPokemonDetail
         if (pokemonId is < 1 or > 1025)
             throw new ArgumentOutOfRangeException(nameof(pokemonId));
 
-        if (detailCache.TryGetValue(pokemonId, out var cached))
+        if (TryGetCached(pokemonId, out var cached))
             return cached;
 
         await loadLock.WaitAsync(cancellationToken);
         try
         {
-            if (detailCache.TryGetValue(pokemonId, out var cached2))
+            if (TryGetCached(pokemonId, out var cached2))
                 return cached2;
 
             var cachedFromFile = await TryReadCacheAsync(pokemonId, cancellationToken);
             if (cachedFromFile is not null)
             {
-                detailCache[pokemonId] = cachedFromFile;
+                AddToCache(pokemonId, cachedFromFile);
                 return cachedFromFile;
             }
 
@@ -96,14 +102,59 @@ public sealed class PokemonDetailService(HttpClient httpClient) : IPokemonDetail
                     .ToList()
             };
 
-            detailCache[pokemonId] = detail;
             await TryWriteCacheAsync(pokemonId, detail, cancellationToken);
+            detail.RawJson = string.Empty;
+            AddToCache(pokemonId, detail);
 
             return detail;
         }
         finally
         {
             loadLock.Release();
+        }
+    }
+
+    private bool TryGetCached(int pokemonId, out PokemonDetail? detail)
+    {
+        lock (cacheLock)
+        {
+            if (!detailCache.TryGetValue(pokemonId, out detail))
+                return false;
+
+            if (cacheOrderNodes.TryGetValue(pokemonId, out var node))
+            {
+                cacheOrder.Remove(node);
+                cacheOrder.AddFirst(node);
+            }
+
+            return true;
+        }
+    }
+
+    private void AddToCache(int pokemonId, PokemonDetail detail)
+    {
+        lock (cacheLock)
+        {
+            detailCache[pokemonId] = detail;
+
+            if (cacheOrderNodes.TryGetValue(pokemonId, out var existingNode))
+            {
+                cacheOrder.Remove(existingNode);
+                cacheOrder.AddFirst(existingNode);
+            }
+            else
+            {
+                cacheOrderNodes[pokemonId] = cacheOrder.AddFirst(pokemonId);
+            }
+
+            while (detailCache.Count > MaxCachedDetails &&
+                   cacheOrder.Last is not null)
+            {
+                var evictedId = cacheOrder.Last.Value;
+                cacheOrder.RemoveLast();
+                cacheOrderNodes.Remove(evictedId);
+                detailCache.Remove(evictedId);
+            }
         }
     }
 
@@ -114,6 +165,12 @@ public sealed class PokemonDetailService(HttpClient httpClient) : IPokemonDetail
         var cacheFilePath = GetCacheFilePath(pokemonId);
         if (!File.Exists(cacheFilePath))
             return null;
+
+        if (DateTime.UtcNow - File.GetLastWriteTimeUtc(cacheFilePath) > CacheTtl)
+        {
+            File.Delete(cacheFilePath);
+            return null;
+        }
 
         await using var stream = File.OpenRead(cacheFilePath);
         PokemonDetail? cachedDetail;
@@ -130,9 +187,11 @@ public sealed class PokemonDetailService(HttpClient httpClient) : IPokemonDetail
             return null;
         }
 
-        return string.IsNullOrWhiteSpace(cachedDetail?.RawJson)
-            ? null
-            : cachedDetail;
+        if (string.IsNullOrWhiteSpace(cachedDetail?.RawJson))
+            return null;
+
+        cachedDetail.RawJson = string.Empty;
+        return cachedDetail;
     }
 
     private async Task TryWriteCacheAsync(

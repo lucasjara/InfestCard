@@ -14,7 +14,7 @@ public sealed class PokemonDetail
 
     public string? ImageUrl { get; init; }
 
-    public string RawJson { get; init; } = string.Empty;
+    public string RawJson { get; set; } = string.Empty;
 
     public List<PokemonTypeInfo> Types { get; init; } = [];
 

@@ -34,6 +34,9 @@ public partial class PokemonAlbumViewModel(
     private readonly List<PokemonAlbumItem> allPokemon = [];
     private readonly AlbumSearchDebouncer searchDebouncer =
         new(TimeSpan.FromMilliseconds(300));
+    private readonly AlbumImageLoader? imageLoader =
+        cardImageService is null ? null : new AlbumImageLoader(cardImageService);
+    private bool isLoadingCatalog;
     private int ownedPokemonCount;
     private int catalogCount;
 
@@ -101,6 +104,12 @@ public partial class PokemonAlbumViewModel(
     partial void OnSearchTextChanged(string? value) =>
         _ = searchDebouncer.RunAsync(ApplyFilters);
 
+    partial void OnCurrentPageChanged(int value)
+    {
+        if (!isLoadingCatalog)
+            _ = LoadCurrentPageImagesAsync();
+    }
+
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -154,11 +163,13 @@ public partial class PokemonAlbumViewModel(
             ownedPokemonCount = allPokemon.Count(pokemon => pokemon.IsOwned);
             catalogCount = catalog.Count;
 
+            isLoadingCatalog = true;
             UpdateAvailableGenerations();
             ApplyFilters();
             CurrentPage = 0;
+            isLoadingCatalog = false;
             OnPropertyChanged(nameof(ProgressLabel));
-            _ = ResolveLocalImagesAsync(allPokemon.ToArray());
+            _ = LoadCurrentPageImagesAsync();
         }
         catch (Exception exception)
         {
@@ -168,41 +179,25 @@ public partial class PokemonAlbumViewModel(
         }
         finally
         {
+            isLoadingCatalog = false;
             IsBusy = false;
         }
     }
 
-    private async Task ResolveLocalImagesAsync(
-        IReadOnlyList<PokemonAlbumItem> items)
+    private Task LoadCurrentPageImagesAsync()
     {
-        if (cardImageService is null)
-            return;
+        if (imageLoader is null ||
+            CurrentPage < 0 ||
+            CurrentPage >= PokemonPages.Count)
+        {
+            return Task.CompletedTask;
+        }
 
-        using var semaphore = new SemaphoreSlim(4);
-        var tasks = items
-            .Where(item => !string.IsNullOrWhiteSpace(item.ImageUrl))
-            .Select(async item =>
-            {
-                await semaphore.WaitAsync();
-                try
-                {
-                    var path = await cardImageService.GetOrDownloadImageAsync(
-                        $"pokemon-{item.Id}",
-                        item.ImageUrl);
-                    if (path is not null)
-                        item.SetLocalImagePath(path);
-                }
-                catch (Exception exception)
-                {
-                    System.Diagnostics.Debug.WriteLine(exception);
-                }
-                finally
-                {
-                    semaphore.Release();
-                }
-            });
-
-        await Task.WhenAll(tasks);
+        return imageLoader.LoadAsync(
+            PokemonPages[CurrentPage].Items.OfType<PokemonAlbumItem>(),
+            item => $"pokemon-{item.Id}",
+            item => item.ImageUrl,
+            (item, path) => item.SetLocalImagePath(path));
     }
 
     private void UpdateAvailableGenerations()
@@ -298,6 +293,9 @@ public partial class PokemonAlbumViewModel(
         OnPropertyChanged(nameof(PageLabel));
         OnPropertyChanged(nameof(CanGoPrevious));
         OnPropertyChanged(nameof(CanGoNext));
+
+        if (!isLoadingCatalog)
+            _ = LoadCurrentPageImagesAsync();
     }
 
     private static int ParsePokedexId(string cardId)

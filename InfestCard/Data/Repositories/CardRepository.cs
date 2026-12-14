@@ -7,7 +7,9 @@ public sealed class CardRepository(AppDatabase database) : ICardRepository
     public async Task<IReadOnlyList<CardEntity>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var connection = await database.GetConnectionAsync(cancellationToken);
-        return await connection.Table<CardEntity>().ToListAsync();
+        return await connection.Table<CardEntity>()
+            .OrderByDescending(card => card.CreatedAt)
+            .ToListAsync();
     }
 
     public async Task<CardEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)

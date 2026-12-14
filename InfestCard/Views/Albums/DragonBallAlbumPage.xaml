@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:InfestCard.ViewModels.Albums"
              xmlns:converters="clr-namespace:InfestCard.Converters"
+             xmlns:components="clr-namespace:InfestCard.Views.Components"
              x:Class="InfestCard.Views.Albums.DragonBallAlbumPage"
              x:DataType="vm:DragonBallAlbumViewModel"
              Title="Álbum Dragon Ball"
@@ -126,94 +127,13 @@
                                 BindableLayout.ItemsSource="{Binding Items}">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate>
-                                        <Border
-                                            BackgroundColor="{StaticResource SurfaceColor}"
-                                            Stroke="#343444"
-                                            StrokeThickness="1"
-                                            StrokeShape="RoundRectangle 14"
-                                            Padding="6"
-                                            Margin="8,0"
+                                        <components:AlbumCardView
+                                            Item="{Binding .}"
+                                            Command="{Binding BindingContext.SelectDragonBallCommand, Source={x:Reference DragonBallAlbumPageRoot}}"
                                             WidthRequest="105"
                                             HeightRequest="150"
                                             HorizontalOptions="Fill"
-                                            VerticalOptions="Fill">
-                                            <VisualStateManager.VisualStateGroups>
-                                                <VisualStateGroupList>
-                                                    <VisualStateGroup x:Name="CommonStates">
-                                                        <VisualState x:Name="Normal" />
-                                                        <VisualState x:Name="PointerOver">
-                                                            <VisualState.Setters>
-                                                                <Setter Property="Stroke" Value="{StaticResource Primary}" />
-                                                            </VisualState.Setters>
-                                                        </VisualState>
-                                                    </VisualStateGroup>
-                                                </VisualStateGroupList>
-                                            </VisualStateManager.VisualStateGroups>
-                                            <Border.Triggers>
-                                                <DataTrigger TargetType="Border"
-                                                             Binding="{Binding IsOwned}"
-                                                             Value="True">
-                                                    <Setter Property="Stroke" Value="#A855F7" />
-                                                </DataTrigger>
-                                                <DataTrigger TargetType="Border"
-                                                             Binding="{Binding IsSelected}"
-                                                             Value="True">
-                                                    <Setter Property="Stroke" Value="#A855F7" />
-                                                </DataTrigger>
-                                            </Border.Triggers>
-                                            <Grid RowDefinitions="*,Auto,Auto"
-                                                  RowSpacing="6">
-                                                <Image
-                                                    Source="{Binding ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
-                                                    Aspect="AspectFit">
-                                                    <Image.Triggers>
-                                                        <DataTrigger TargetType="Image"
-                                                                     Binding="{Binding .}"
-                                                                     Value="{x:Null}">
-                                                            <Setter Property="Opacity" Value="0.18" />
-                                                        </DataTrigger>
-                                                    </Image.Triggers>
-                                                </Image>
-                                                <Label
-                                                    Grid.Row="1"
-                                                    Text="{Binding DisplayName, FallbackValue=''}"
-                                                    TextColor="White"
-                                                    FontSize="11"
-                                                    FontAttributes="Bold"
-                                                    MaxLines="2"
-                                                    LineBreakMode="TailTruncation"
-                                                    HorizontalTextAlignment="Center">
-                                                    <Label.Triggers>
-                                                        <DataTrigger TargetType="Label"
-                                                                     Binding="{Binding .}"
-                                                                     Value="{x:Null}">
-                                                            <Setter Property="IsVisible" Value="False" />
-                                                        </DataTrigger>
-                                                    </Label.Triggers>
-                                                </Label>
-                                                <Label
-                                                    Grid.Row="2"
-                                                    Text="{Binding IsOwned, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
-                                                    TextColor="#A1A1AA"
-                                                    FontSize="9"
-                                                    HorizontalTextAlignment="Center"
-                                                    MaxLines="1"
-                                                    LineBreakMode="TailTruncation">
-                                                    <Label.Triggers>
-                                                        <DataTrigger TargetType="Label"
-                                                                     Binding="{Binding .}"
-                                                                     Value="{x:Null}">
-                                                            <Setter Property="IsVisible" Value="False" />
-                                                        </DataTrigger>
-                                                    </Label.Triggers>
-                                                </Label>
-                                            </Grid>
-                                            <Border.GestureRecognizers>
-                                                <TapGestureRecognizer
-                                                    Command="{Binding BindingContext.SelectDragonBallCommand, Source={x:Reference DragonBallAlbumPageRoot}}"
-                                                    CommandParameter="{Binding .}" />
-                                            </Border.GestureRecognizers>
-                                        </Border>
+                                            VerticalOptions="Fill" />
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </FlexLayout>

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using InfestCard.Models;
 using InfestCard.Services.Interfaces;
@@ -17,10 +18,14 @@ public partial class CollectionViewModel : BaseViewModel
 
     public IAsyncRelayCommand RefreshCommand { get; }
 
-    public ObservableCollection<Card> Cards { get; } = [];
-    public ObservableCollection<Card> FilteredCards { get; } = [];
+    [ObservableProperty]
+    private ObservableCollection<Card> cards = [];
 
-    public ObservableCollection<CardTypeFilter> AvailableTypes { get; } = [];
+    [ObservableProperty]
+    private ObservableCollection<Card> filteredCards = [];
+
+    [ObservableProperty]
+    private ObservableCollection<CardTypeFilter> availableTypes = [];
 
     public IReadOnlyCollection<string> SelectedTypes => selectedTypes;
 
@@ -133,10 +138,8 @@ public partial class CollectionViewModel : BaseViewModel
         {
             var cards = await cardStorageService.GetCardsAsync();
 
-            Cards.Clear();
-
-            foreach (var card in cards.OrderByDescending(c => c.CreatedAt))
-                Cards.Add(card);
+            Cards = new ObservableCollection<Card>(
+                cards.OrderByDescending(card => card.CreatedAt));
 
             UpdateAvailableTypes();
             UpdateSelectedFilter();
@@ -165,7 +168,7 @@ public partial class CollectionViewModel : BaseViewModel
             .OrderBy(type => type)
             .ToList();
 
-        AvailableTypes.Clear();
+        var filters = new List<CardTypeFilter>(types.Count);
 
         foreach (var type in types)
         {
@@ -235,8 +238,10 @@ public partial class CollectionViewModel : BaseViewModel
                 }
             };
 
-            AvailableTypes.Add(filter);
+            filters.Add(filter);
         }
+
+        AvailableTypes = new ObservableCollection<CardTypeFilter>(filters);
 
         // Si una categoría desapareció de la colección,
         // deja de estar seleccionada.
@@ -269,9 +274,7 @@ public partial class CollectionViewModel : BaseViewModel
         if (favoritesOnly)
             filtered = filtered.Where(card => card.IsFavorite);
 
-        FilteredCards.Clear();
-
-        foreach (var card in filtered.OrderByDescending(c => c.CreatedAt))
-            FilteredCards.Add(card);
+        FilteredCards = new ObservableCollection<Card>(
+            filtered.OrderByDescending(card => card.CreatedAt));
     }
 }

@@ -55,13 +55,17 @@ public sealed class MinecraftCatalogService(HttpClient httpClient) : IMinecraftC
                 SerializerOptions,
                 cancellationToken);
 
-            if (catalogResponse?.Mobs is null || catalogResponse.Mobs.Count == 0)
+            var mobs = catalogResponse?.Categories?.Values
+                .SelectMany(categoryMobs => categoryMobs)
+                .ToArray();
+
+            if (mobs is null || mobs.Length == 0)
             {
                 throw new InvalidDataException(
-                    "MC-Craft API no devolvió mobs.");
+                    "MC-Craft API no devolvió mobs en sus categorías.");
             }
 
-            var downloadedCatalog = catalogResponse.Mobs
+            var downloadedCatalog = mobs
                 .Select(mob => new MinecraftCatalogEntry
                 {
                     Id = mob.Id,
@@ -74,10 +78,10 @@ public sealed class MinecraftCatalogService(HttpClient httpClient) : IMinecraftC
                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            if (downloadedCatalog.Length == 0)
+            if (!IsValidCatalog(downloadedCatalog))
             {
                 throw new InvalidDataException(
-                    "MC-Craft API devolvió un catálogo vacío.");
+                    "MC-Craft API devolvió mobs sin identificadores, nombres o imágenes válidas.");
             }
 
             var serializedCatalog = JsonSerializer.Serialize(
@@ -140,13 +144,23 @@ public sealed class MinecraftCatalogService(HttpClient httpClient) : IMinecraftC
             return null;
         }
 
-        if (cachedCatalog is null || cachedCatalog.Length == 0)
+        if (!IsValidCatalog(cachedCatalog))
         {
             DeleteCacheFiles();
             return null;
         }
 
         return cachedCatalog;
+    }
+
+    private static bool IsValidCatalog(
+        IReadOnlyCollection<MinecraftCatalogEntry>? entries)
+    {
+        return entries is { Count: > 0 } && entries.All(entry =>
+            !string.IsNullOrWhiteSpace(entry.Id) &&
+            !string.IsNullOrWhiteSpace(entry.Name) &&
+            Uri.TryCreate(entry.ImageUrl, UriKind.Absolute, out var imageUri) &&
+            (imageUri.Scheme == Uri.UriSchemeHttp || imageUri.Scheme == Uri.UriSchemeHttps));
     }
 
     private void DeleteCacheFiles()
@@ -157,7 +171,7 @@ public sealed class MinecraftCatalogService(HttpClient httpClient) : IMinecraftC
 
     private sealed class MinecraftCatalogResponse
     {
-        public List<MinecraftMobItem>? Mobs { get; init; }
+        public Dictionary<string, List<MinecraftMobItem>>? Categories { get; init; }
     }
 
     private sealed class MinecraftMobItem

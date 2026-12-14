@@ -9,8 +9,7 @@ namespace InfestCard.ViewModels.Albums;
 
 public partial class DragonBallAlbumViewModel(
     IDragonBallCatalogService dragonBallCatalogService,
-    ICardStorageService cardStorageService,
-    ICardImageService? cardImageService = null) : BaseViewModel
+    ICardStorageService cardStorageService) : BaseViewModel
 {
     public const string AllRacesOption = "Todas las razas";
     public const int MaximumSelectedRaces = 3;
@@ -164,7 +163,6 @@ public partial class DragonBallAlbumViewModel(
             ApplyFilters();
             CurrentPage = 0;
             OnPropertyChanged(nameof(ProgressLabel));
-            _ = ResolveLocalImagesAsync(allDragonBall.ToArray());
         }
         catch (Exception exception)
         {
@@ -176,39 +174,6 @@ public partial class DragonBallAlbumViewModel(
         {
             IsBusy = false;
         }
-    }
-
-    private async Task ResolveLocalImagesAsync(
-        IReadOnlyList<DragonBallAlbumItem> items)
-    {
-        if (cardImageService is null)
-            return;
-
-        using var semaphore = new SemaphoreSlim(4);
-        var tasks = items
-            .Where(item => !string.IsNullOrWhiteSpace(item.ImageUrl))
-            .Select(async item =>
-            {
-                await semaphore.WaitAsync();
-                try
-                {
-                    var path = await cardImageService.GetOrDownloadImageAsync(
-                        $"dragonball-{item.Id}",
-                        item.ImageUrl);
-                    if (path is not null)
-                        item.SetLocalImagePath(path);
-                }
-                catch (Exception exception)
-                {
-                    System.Diagnostics.Debug.WriteLine(exception);
-                }
-                finally
-                {
-                    semaphore.Release();
-                }
-            });
-
-        await Task.WhenAll(tasks);
     }
 
     private void UpdateAvailableRaces()
@@ -314,11 +279,23 @@ public partial class DragonBallAlbumViewModel(
 
 }
 
-public sealed class DragonBallAlbumItem : AlbumItemBase
+public sealed class DragonBallAlbumItem
 {
     public int Id { get; init; }
 
+    public string Name { get; init; } = string.Empty;
+
+    public string NormalizedName { get; init; } = string.Empty;
+
+    public string DisplayName => IsOwned ? Name : "???";
+
+    public string ImageUrl { get; init; } = string.Empty;
+
+    public bool IsOwned { get; init; }
+
     public string Race { get; init; } = string.Empty;
+
+    public bool IsSelected { get; set; }
 }
 
 public sealed class DragonBallAlbumPageData

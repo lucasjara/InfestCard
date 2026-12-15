@@ -131,11 +131,11 @@
 
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                        <Grid ColumnDefinitions="Auto,*,60"
+                                    <Grid ColumnDefinitions="Auto,*,60"
                                               ColumnSpacing="12"
                                               RowSpacing="6">
 
-                                            <Label
+                                        <Label
                                                 Grid.Column="0"
                                                 Text="{Binding Name}"
                                                 TextColor="White"
@@ -143,7 +143,7 @@
                                                 VerticalOptions="Center"
                                                 WidthRequest="100" />
 
-                                            <Border
+                                        <Border
                                                 Grid.Column="1"
                                                 BackgroundColor="#252536"
                                                 Stroke="#343444"
@@ -152,18 +152,18 @@
                                                 HeightRequest="8"
                                                 VerticalOptions="Center">
 
-                                                <Grid>
-                                                    <BoxView
+                                            <Grid>
+                                                <BoxView
                                                         BackgroundColor="#A855F7"
                                                         HeightRequest="8"
                                                         WidthRequest="{Binding BaseStat, ConverterParameter=255, Converter={x:Static vm:StatWidthConverter.Instance}}"
                                                         HorizontalOptions="Start"
                                                         VerticalOptions="Fill" />
-                                                </Grid>
+                                            </Grid>
 
-                                            </Border>
+                                        </Border>
 
-                                            <Label
+                                        <Label
                                                 Grid.Column="2"
                                                 Text="{Binding BaseStat}"
                                                 TextColor="White"
@@ -173,7 +173,7 @@
                                                 VerticalOptions="Center"
                                                 WidthRequest="40" />
 
-                                        </Grid>
+                                    </Grid>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
 
@@ -207,17 +207,17 @@
 
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                        <Grid ColumnDefinitions="*,Auto"
+                                    <Grid ColumnDefinitions="*,Auto"
                                               ColumnSpacing="12">
 
-                                            <Label
+                                        <Label
                                                 Grid.Column="0"
                                                 Text="{Binding Name}"
                                                 TextColor="White"
                                                 FontSize="14"
                                                 VerticalOptions="Center" />
 
-                                            <Border
+                                        <Border
                                                 Grid.Column="1"
                                                 BackgroundColor="#343444"
                                                 Stroke="#A855F7"
@@ -226,14 +226,14 @@
                                                 Padding="4,2"
                                                 VerticalOptions="Center"
                                                 IsVisible="{Binding IsHidden}">
-                                                <Label
+                                            <Label
                                                     Text="Oculta"
                                                     TextColor="#A855F7"
                                                     FontSize="10"
                                                     FontAttributes="Bold" />
-                                            </Border>
+                                        </Border>
 
-                                        </Grid>
+                                    </Grid>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
 

@@ -124,6 +124,7 @@
                                 Text="{Binding Generation, Converter={StaticResource GenerationCountConverter}}"
                                 TextColor="#A1A1AA"
                                 FontSize="12"
+                                HorizontalOptions="End"
                                 VerticalOptions="Center" />
 
                             <CheckBox

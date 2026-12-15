@@ -18,4 +18,6 @@ public sealed class QrScannerService : IQrScannerService
         lastAcceptedCode = normalizedValue;
         return normalizedValue;
     }
+
+    public void ResetAcceptedCode() => lastAcceptedCode = null;
 }

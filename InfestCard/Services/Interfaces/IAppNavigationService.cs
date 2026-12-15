@@ -13,4 +13,10 @@ public interface IAppNavigationService
     Task NavigateToQrAsync(Card card, CancellationToken cancellationToken = default);
     Task NavigateToAlbumsAsync(CancellationToken cancellationToken = default);
     Task NavigateToPokemonAlbumAsync(CancellationToken cancellationToken = default);
+    Task NavigateToDragonBallAlbumAsync(CancellationToken cancellationToken = default);
+    Task NavigateToMinecraftAlbumAsync(CancellationToken cancellationToken = default);
+
+    Task NavigateToWitcherAlbumAsync(CancellationToken cancellationToken = default);
+
+    Task NavigateToPokemonDetailAsync(int pokemonId, CancellationToken cancellationToken = default);
 }

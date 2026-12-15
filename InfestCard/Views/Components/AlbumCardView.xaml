@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:converters="clr-namespace:InfestCard.Converters"
+             x:Class="InfestCard.Views.Components.AlbumCardView"
+             x:Name="AlbumCardViewRoot"
+             BackgroundColor="Transparent">
+
+    <ContentView.Resources>
+        <ResourceDictionary>
+            <converters:OwnedToConditionConverter x:Key="OwnedToConditionConverter" />
+        </ResourceDictionary>
+    </ContentView.Resources>
+
+    <Border
+        BackgroundColor="{StaticResource SurfaceColor}"
+        Stroke="#343444"
+        StrokeThickness="1"
+        StrokeShape="RoundRectangle 14"
+        Padding="6"
+        Margin="8,0"
+        HorizontalOptions="Fill"
+        VerticalOptions="Fill">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </VisualStateManager.VisualStateGroups>
+        <Border.Triggers>
+            <DataTrigger TargetType="Border"
+                         Binding="{Binding Item.IsOwned, Source={x:Reference AlbumCardViewRoot}}"
+                         Value="True">
+                <Setter Property="Stroke" Value="#A855F7" />
+            </DataTrigger>
+            <DataTrigger TargetType="Border"
+                         Binding="{Binding Item.IsSelected, Source={x:Reference AlbumCardViewRoot}}"
+                         Value="True">
+                <Setter Property="Stroke" Value="#A855F7" />
+            </DataTrigger>
+        </Border.Triggers>
+        <Grid RowDefinitions="*,Auto,Auto"
+              RowSpacing="6">
+            <Image
+                Source="{Binding Item.DisplayImageUrl, Source={x:Reference AlbumCardViewRoot}, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
+                Aspect="AspectFit">
+                <Image.Triggers>
+                    <DataTrigger TargetType="Image"
+                                 Binding="{Binding Item, Source={x:Reference AlbumCardViewRoot}}"
+                                 Value="{x:Null}">
+                        <Setter Property="Opacity" Value="0.18" />
+                    </DataTrigger>
+                </Image.Triggers>
+            </Image>
+            <Label
+                Grid.Row="1"
+                Text="{Binding Item.DisplayName, Source={x:Reference AlbumCardViewRoot}, FallbackValue=''}"
+                TextColor="White"
+                FontSize="11"
+                FontAttributes="Bold"
+                MaxLines="2"
+                LineBreakMode="TailTruncation"
+                HorizontalTextAlignment="Center">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                                 Binding="{Binding Item, Source={x:Reference AlbumCardViewRoot}}"
+                                 Value="{x:Null}">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+            <Label
+                Grid.Row="2"
+                Text="{Binding Item.IsOwned, Source={x:Reference AlbumCardViewRoot}, Converter={StaticResource OwnedToConditionConverter}, FallbackValue='No obtenida'}"
+                TextColor="#A1A1AA"
+                FontSize="9"
+                HorizontalTextAlignment="Center"
+                MaxLines="1"
+                LineBreakMode="TailTruncation">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                                 Binding="{Binding Item, Source={x:Reference AlbumCardViewRoot}}"
+                                 Value="{x:Null}">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+        </Grid>
+        <Border.GestureRecognizers>
+            <TapGestureRecognizer
+                Command="{Binding Command, Source={x:Reference AlbumCardViewRoot}}"
+                CommandParameter="{Binding Item, Source={x:Reference AlbumCardViewRoot}}" />
+        </Border.GestureRecognizers>
+    </Border>
+</ContentView>

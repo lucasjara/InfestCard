@@ -269,6 +269,12 @@ public partial class ScannerPage : ContentPage
 #endif
 
             await ViewModel.ProcessCodeCommand.ExecuteAsync(value);
+
+            if (IsVisible && ViewModel.IsDetecting && !ViewModel.IsBusy)
+            {
+                BarcodeReader.IsDetecting = true;
+                StartScannerAnimations();
+            }
         });
     }
 

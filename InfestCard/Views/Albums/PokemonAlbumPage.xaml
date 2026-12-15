@@ -2,11 +2,20 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:InfestCard.ViewModels.Albums"
+             xmlns:converters="clr-namespace:InfestCard.Converters"
+             xmlns:components="clr-namespace:InfestCard.Views.Components"
              x:Class="InfestCard.Views.Albums.PokemonAlbumPage"
              x:DataType="vm:PokemonAlbumViewModel"
              Title="Álbum Pokémon"
              Shell.NavBarIsVisible="False"
-             BackgroundColor="{StaticResource BackgroundColor}">
+             BackgroundColor="{StaticResource BackgroundColor}"
+             x:Name="PokemonAlbumPageRoot">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:OwnedToConditionConverter x:Key="OwnedToConditionConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
 
     <Grid Padding="10"
           RowDefinitions="Auto,*"
@@ -91,23 +100,95 @@
 
         </VerticalStackLayout>
 
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="1" RowDefinitions="*,Auto">
 
-            <CollectionView
-                ItemsSource="{Binding Pokemon}"
-                SelectionMode="None"
+            <CarouselView
+                Grid.Row="0"
+                ItemsSource="{Binding PokemonPages}"
+                Position="{Binding CurrentPage, Mode=TwoWay}"
                 HorizontalOptions="Fill"
-                VerticalOptions="Fill">
+                VerticalOptions="Fill"
+                PeekAreaInsets="0">
 
-                <CollectionView.ItemsLayout>
-                    <GridItemsLayout
-                        Orientation="Vertical"
-                        Span="3"
-                        HorizontalItemSpacing="8"
-                        VerticalItemSpacing="12" />
-                </CollectionView.ItemsLayout>
+                <CarouselView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Horizontal" />
+                </CarouselView.ItemsLayout>
 
-                <CollectionView.EmptyView>
+                <CarouselView.ItemTemplate>
+                    <DataTemplate>
+                        <ContentView
+                            HorizontalOptions="Fill"
+                            VerticalOptions="Fill">
+                            <Grid ColumnDefinitions="*,*,*"
+                                  RowDefinitions="*,*,*"
+                                  ColumnSpacing="8"
+                                  RowSpacing="8"
+                                  HorizontalOptions="Fill"
+                                  VerticalOptions="Fill">
+
+                            <!-- Fila 1 -->
+                            <components:AlbumCardView Grid.Row="0" Grid.Column="0"
+                                Item="{Binding Items[0]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <components:AlbumCardView Grid.Row="0" Grid.Column="1"
+                                Item="{Binding Items[1]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <components:AlbumCardView Grid.Row="0" Grid.Column="2"
+                                Item="{Binding Items[2]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <!-- Fila 2 -->
+                            <components:AlbumCardView Grid.Row="1" Grid.Column="0"
+                                Item="{Binding Items[3]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <components:AlbumCardView Grid.Row="1" Grid.Column="1"
+                                Item="{Binding Items[4]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <components:AlbumCardView Grid.Row="1" Grid.Column="2"
+                                Item="{Binding Items[5]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <!-- Fila 3 -->
+                            <components:AlbumCardView Grid.Row="2" Grid.Column="0"
+                                Item="{Binding Items[6]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <components:AlbumCardView Grid.Row="2" Grid.Column="1"
+                                Item="{Binding Items[7]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            <components:AlbumCardView Grid.Row="2" Grid.Column="2"
+                                Item="{Binding Items[8]}"
+                                Command="{Binding BindingContext.SelectPokemonCommand, Source={x:Reference PokemonAlbumPageRoot}}"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+
+                            </Grid>
+                        </ContentView>
+                    </DataTemplate>
+                </CarouselView.ItemTemplate>
+
+                <CarouselView.EmptyView>
                     <Label
                         Text="No hay Pokémon para mostrar"
                         TextColor="#A1A1AA"
@@ -116,52 +197,98 @@
                         VerticalTextAlignment="Center"
                         HorizontalOptions="Fill"
                         VerticalOptions="Fill" />
-                </CollectionView.EmptyView>
+                </CarouselView.EmptyView>
 
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="vm:PokemonAlbumItem">
-                        <Border
-                            BackgroundColor="{StaticResource SurfaceColor}"
-                            Stroke="#343444"
-                            StrokeThickness="1"
-                            StrokeShape="RoundRectangle 14"
-                            Padding="6"
-                            WidthRequest="100"
-                            HeightRequest="130">
+            </CarouselView>
 
-                            <Grid RowDefinitions="92,Auto"
-                                  RowSpacing="6">
+            <VerticalStackLayout
+                Grid.Row="1"
+                VerticalOptions="End"
+                HorizontalOptions="Center"
+                Spacing="4">
 
-                                <Image
-                                    Source="{Binding ImageUrl, FallbackValue=card_placeholder.svg, TargetNullValue=card_placeholder.svg}"
-                                    Aspect="AspectFit">
-                                    <Image.Triggers>
-                                        <DataTrigger TargetType="Image"
-                                                     Binding="{Binding IsOwned}"
-                                                     Value="False">
-                                            <Setter Property="Opacity" Value="0.18" />
-                                        </DataTrigger>
-                                    </Image.Triggers>
-                                </Image>
+                <IndicatorView
+                    VerticalOptions="Center"
+                    HorizontalOptions="Center"
+                    IndicatorSize="10"
+                    IndicatorColor="#343444"
+                    SelectedIndicatorColor="#C084FC"
+                    Position="{Binding CurrentPage, Mode=TwoWay}"
+                    IndicatorsShape="Circle"
+                    Count="{Binding TotalPages}" />
 
-                                <Label
-                                    Grid.Row="1"
-                                    Text="{Binding DisplayName}"
-                                    TextColor="White"
-                                    FontSize="11"
-                                    FontAttributes="Bold"
-                                    MaxLines="2"
-                                    LineBreakMode="TailTruncation"
-                                    HorizontalTextAlignment="Center" />
+                <Grid
+                    ColumnDefinitions="Auto,*,Auto"
+                    HorizontalOptions="Center"
+                    ColumnSpacing="16">
 
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
+                    <Button
+                        Grid.Column="0"
+                        Text="&lt;"
+                        Command="{Binding PreviousPageCommand}"
+                        IsEnabled="{Binding CanGoPrevious}"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        BackgroundColor="Transparent"
+                        TextColor="#C084FC"
+                        FontSize="18"
+                        FontAttributes="Bold"
+                        Padding="0"
+                        Margin="0">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroupList>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Property="TextColor" Value="#404040" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateGroupList>
+                        </VisualStateManager.VisualStateGroups>
+                    </Button>
 
-            </CollectionView>
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding PageLabel}"
+                        TextColor="#A1A1AA"
+                        FontSize="12"
+                        VerticalOptions="Center" />
+
+                    <Button
+                        Grid.Column="2"
+                        Text="&gt;"
+                        Command="{Binding NextPageCommand}"
+                        IsEnabled="{Binding CanGoNext}"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        BackgroundColor="Transparent"
+                        TextColor="#C084FC"
+                        FontSize="18"
+                        FontAttributes="Bold"
+                        Padding="0"
+                        Margin="0">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroupList>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Property="TextColor" Value="#404040" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateGroupList>
+                        </VisualStateManager.VisualStateGroups>
+                    </Button>
+
+                </Grid>
+
+            </VerticalStackLayout>
 
             <ActivityIndicator
+                Grid.RowSpan="2"
                 IsRunning="{Binding IsBusy}"
                 IsVisible="{Binding IsBusy}"
                 Color="#C084FC"
@@ -169,6 +296,7 @@
                 VerticalOptions="Center" />
 
             <Button
+                Grid.RowSpan="2"
                 Text="Reintentar"
                 Command="{Binding LoadCommand}"
                 IsVisible="{Binding HasError}"

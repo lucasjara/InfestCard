@@ -21,11 +21,24 @@
     <Compile Include="..\..\InfestCard\Models\Card.cs" Link="Card.cs" />
     <Compile Include="..\..\InfestCard\Models\CardTypeFilter.cs" Link="CardTypeFilter.cs" />
     <Compile Include="..\..\InfestCard\Services\Interfaces\ICardStorageService.cs" Link="ICardStorageService.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\IQrScannerService.cs" Link="IQrScannerService.cs" />
+    <Compile Include="..\..\InfestCard\Services\Implementations\QrScannerService.cs" Link="QrScannerService.cs" />
     <Compile Include="..\..\InfestCard\Services\Interfaces\IAppNavigationService.cs" Link="IAppNavigationService.cs" />
     <Compile Include="..\..\InfestCard\ViewModels\Cards\CollectionViewModel.cs" Link="CollectionViewModel.cs" />
     <Compile Include="..\..\InfestCard\Models\PokemonCatalogEntry.cs" Link="PokemonCatalogEntry.cs" />
     <Compile Include="..\..\InfestCard\Models\PokemonGenerationFilter.cs" Link="PokemonGenerationFilter.cs" />
+    <Compile Include="..\..\InfestCard\Models\PokemonDetail.cs" Link="PokemonDetail.cs" />
     <Compile Include="..\..\InfestCard\Services\Interfaces\Pokemon\IPokemonCatalogService.cs" Link="IPokemonCatalogService.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\Pokemon\IPokemonDetailService.cs" Link="IPokemonDetailService.cs" />
+    <Compile Include="..\..\InfestCard\Models\WitcherCatalogEntry.cs" Link="WitcherCatalogEntry.cs" />
+    <Compile Include="..\..\InfestCard\Models\AlbumItemBase.cs" Link="AlbumItemBase.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\ICardImageService.cs" Link="ICardImageService.cs" />
+    <Compile Include="..\..\InfestCard\Models\WitcherCategoryFilter.cs" Link="WitcherCategoryFilter.cs" />
+    <Compile Include="..\..\InfestCard\Services\Interfaces\Witcher\IWitcherCatalogService.cs" Link="IWitcherCatalogService.cs" />
+    <Compile Include="..\..\InfestCard\ViewModels\Albums\AlbumViewModelHelpers.cs" Link="AlbumViewModelHelpers.cs" />
+    <Compile Include="..\..\InfestCard\ViewModels\Albums\AlbumImageLoader.cs" Link="AlbumImageLoader.cs" />
+    <Compile Include="..\..\InfestCard\ViewModels\Albums\WitcherAlbumViewModel.cs" Link="WitcherAlbumViewModel.cs" />
     <Compile Include="..\..\InfestCard\ViewModels\Albums\PokemonAlbumViewModel.cs" Link="PokemonAlbumViewModel.cs" />
+    <Compile Include="..\..\InfestCard\ViewModels\Albums\PokemonDetailViewModel.cs" Link="PokemonDetailViewModel.cs" />
   </ItemGroup>
 </Project>

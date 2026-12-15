@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using InfestCard.Models;
@@ -11,22 +10,80 @@ namespace InfestCard.ViewModels.Albums;
 
 public partial class PokemonAlbumViewModel(
     IPokemonCatalogService pokemonCatalogService,
-    ICardStorageService cardStorageService) : BaseViewModel
+    ICardStorageService cardStorageService,
+    IAppNavigationService appNavigationService,
+    ICardImageService? cardImageService = null) : BaseViewModel
 {
     private const int MaximumSelectedGenerations = 3;
+    private const int PageSize = 9;
 
-    public ObservableCollection<PokemonAlbumItem> Pokemon { get; } = [];
+    [ObservableProperty]
+    private ObservableCollection<PokemonAlbumPageData> pokemonPages = [];
+
     public ObservableCollection<PokemonGenerationFilter> AvailableGenerations { get; } = [];
 
     [ObservableProperty]
     private string? searchText = string.Empty;
 
+    [ObservableProperty]
+    private int currentPage;
+
+    [ObservableProperty]
+    private PokemonAlbumItem? selectedPokemonItem;
+
     private readonly List<PokemonAlbumItem> allPokemon = [];
+    private readonly AlbumSearchDebouncer searchDebouncer =
+        new(TimeSpan.FromMilliseconds(300));
+    private readonly AlbumImageLoader? imageLoader =
+        cardImageService is null ? null : new AlbumImageLoader(cardImageService);
+    private bool isLoadingCatalog;
     private int ownedPokemonCount;
     private int catalogCount;
 
     public string ProgressLabel =>
         $"{ownedPokemonCount} / {catalogCount} obtenidos";
+
+    public int TotalPages => PokemonPages.Count;
+
+    public string PageLabel =>
+        TotalPages > 0 ? $"Página {CurrentPage + 1} de {TotalPages}" : string.Empty;
+
+    public bool CanGoPrevious => CurrentPage > 0;
+
+    public bool CanGoNext => CurrentPage < TotalPages - 1;
+
+    [RelayCommand]
+    private void NextPage()
+    {
+        if (CanGoNext)
+        {
+            CurrentPage++;
+            OnPropertyChanged(nameof(CanGoPrevious));
+            OnPropertyChanged(nameof(CanGoNext));
+            OnPropertyChanged(nameof(PageLabel));
+        }
+    }
+
+    [RelayCommand]
+    private void PreviousPage()
+    {
+        if (CanGoPrevious)
+        {
+            CurrentPage--;
+            OnPropertyChanged(nameof(CanGoPrevious));
+            OnPropertyChanged(nameof(CanGoNext));
+            OnPropertyChanged(nameof(PageLabel));
+        }
+    }
+
+    [RelayCommand]
+    private async Task SelectPokemon(PokemonAlbumItem? item)
+    {
+        if (item is null || !item.IsOwned)
+            return;
+
+        await appNavigationService.NavigateToPokemonDetailAsync(item.Id);
+    }
 
     public string SelectedGenerationLabel
     {
@@ -44,7 +101,14 @@ public partial class PokemonAlbumViewModel(
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    partial void OnSearchTextChanged(string? value) => ApplyFilters();
+    partial void OnSearchTextChanged(string? value) =>
+        _ = searchDebouncer.RunAsync(ApplyFilters);
+
+    partial void OnCurrentPageChanged(int value)
+    {
+        if (!isLoadingCatalog)
+            _ = LoadCurrentPageImagesAsync();
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -74,20 +138,22 @@ public partial class PokemonAlbumViewModel(
                 .ToHashSet();
 
             var ownedNames = ownedPokemon
-                .Select(card => NormalizeName(card.Name))
+                .Select(card => AlbumViewModelHelpers.NormalizeSearchText(card.Name))
                 .Where(name => name.Length > 0)
                 .ToHashSet(StringComparer.Ordinal);
 
             allPokemon.Clear();
             foreach (var entry in catalog)
             {
+                var normalizedName = AlbumViewModelHelpers.NormalizeSearchText(entry.Name);
                 var isOwned = ownedIds.Contains(entry.Id) ||
-                              ownedNames.Contains(NormalizeName(entry.Name));
+                              ownedNames.Contains(normalizedName);
 
                 allPokemon.Add(new PokemonAlbumItem
                 {
                     Id = entry.Id,
                     Name = entry.Name,
+                    NormalizedName = normalizedName,
                     ImageUrl = entry.ImageUrl,
                     Generation = GetGeneration(entry.Id),
                     IsOwned = isOwned
@@ -97,9 +163,13 @@ public partial class PokemonAlbumViewModel(
             ownedPokemonCount = allPokemon.Count(pokemon => pokemon.IsOwned);
             catalogCount = catalog.Count;
 
+            isLoadingCatalog = true;
             UpdateAvailableGenerations();
             ApplyFilters();
+            CurrentPage = 0;
+            isLoadingCatalog = false;
             OnPropertyChanged(nameof(ProgressLabel));
+            _ = LoadCurrentPageImagesAsync();
         }
         catch (Exception exception)
         {
@@ -109,8 +179,25 @@ public partial class PokemonAlbumViewModel(
         }
         finally
         {
+            isLoadingCatalog = false;
             IsBusy = false;
         }
+    }
+
+    private Task LoadCurrentPageImagesAsync()
+    {
+        if (imageLoader is null ||
+            CurrentPage < 0 ||
+            CurrentPage >= PokemonPages.Count)
+        {
+            return Task.CompletedTask;
+        }
+
+        return imageLoader.LoadAsync(
+            PokemonPages[CurrentPage].Items.OfType<PokemonAlbumItem>(),
+            item => $"pokemon-{item.Id}",
+            item => item.ImageUrl,
+            (item, path) => item.SetLocalImagePath(path));
     }
 
     private void UpdateAvailableGenerations()
@@ -178,7 +265,7 @@ public partial class PokemonAlbumViewModel(
 
     private void ApplyFilters()
     {
-        var search = NormalizeName(SearchText ?? string.Empty);
+        var search = AlbumViewModelHelpers.NormalizeSearchText(SearchText ?? string.Empty);
 
         var selectedGenerations = AvailableGenerations
             .Where(g => g.IsSelected)
@@ -186,32 +273,29 @@ public partial class PokemonAlbumViewModel(
             .ToHashSet();
 
         var filteredPokemon = allPokemon.Where(item =>
-            (search.Length == 0 || NormalizeName(item.Name).Contains(search)) &&
-            (selectedGenerations.Count == 0 || selectedGenerations.Contains(item.Generation)))
-            .OrderBy(p => p.Id)
+                (search.Length == 0 || item.NormalizedName.Contains(search)) &&
+                (selectedGenerations.Count == 0 || selectedGenerations.Contains(item.Generation)))
+            .OrderBy(pokemon => pokemon.Id)
             .ToList();
 
-        Pokemon.Clear();
-        foreach (var item in filteredPokemon)
-            Pokemon.Add(item);
-    }
+        PokemonPages = new ObservableCollection<PokemonAlbumPageData>(
+            AlbumViewModelHelpers.CreatePages(
+                filteredPokemon,
+                PageSize,
+                pageItems => new PokemonAlbumPageData(pageItems)));
 
-    private static string NormalizeName(string name)
-    {
-        var normalized = name.Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(normalized.Length);
+        SelectedPokemonItem = null;
 
-        foreach (var character in normalized)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) !=
-                UnicodeCategory.NonSpacingMark &&
-                char.IsLetterOrDigit(character))
-            {
-                builder.Append(char.ToLowerInvariant(character));
-            }
-        }
+        if (CurrentPage >= PokemonPages.Count)
+            CurrentPage = Math.Max(0, PokemonPages.Count - 1);
 
-        return builder.ToString();
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
+
+        if (!isLoadingCatalog)
+            _ = LoadCurrentPageImagesAsync();
     }
 
     private static int ParsePokedexId(string cardId)
@@ -253,17 +337,20 @@ public partial class PokemonAlbumViewModel(
     };
 }
 
-public sealed class PokemonAlbumItem
+public sealed class PokemonAlbumItem : AlbumItemBase
 {
     public int Id { get; init; }
 
-    public string Name { get; init; } = string.Empty;
-
-    public string DisplayName => IsOwned ? Name : "???";
-
-    public string ImageUrl { get; init; } = string.Empty;
-
-    public bool IsOwned { get; init; }
-
     public string Generation { get; init; } = string.Empty;
+}
+
+public sealed class PokemonAlbumPageData
+{
+    public PokemonAlbumItem?[] Items { get; } = new PokemonAlbumItem?[9];
+
+    public PokemonAlbumPageData(PokemonAlbumItem?[] items)
+    {
+        for (var i = 0; i < items.Length && i < Items.Length; i++)
+            Items[i] = items[i];
+    }
 }

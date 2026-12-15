@@ -27,7 +27,12 @@ public sealed class AppDatabase
         {
             if (!isInitialized)
             {
+                await connection.EnableWriteAheadLoggingAsync();
                 await connection.CreateTableAsync<CardEntity>();
+                await connection.ExecuteAsync(
+                    "CREATE INDEX IF NOT EXISTS IX_Cards_Type ON Cards(Type);");
+                await connection.ExecuteAsync(
+                    "CREATE INDEX IF NOT EXISTS IX_Cards_CreatedAt ON Cards(CreatedAt);");
 
                 var columns = await connection.GetTableInfoAsync("Cards");
                 if (!columns.Any(column =>

@@ -64,6 +64,28 @@ public sealed class CardImageService(HttpClient httpClient) : ICardImageService
         return CopyWithLocalImagePath(card, GetPlaceholderResource());
     }
 
+    public async Task<string?> GetOrDownloadImageAsync(
+        string key,
+        string imageUrl,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var imageUri) ||
+            (imageUri.Scheme != Uri.UriSchemeHttp && imageUri.Scheme != Uri.UriSchemeHttps))
+        {
+            return null;
+        }
+
+        if (IsBlockedUri(imageUri))
+        {
+            return null;
+        }
+
+        return await DownloadIfNeededAsync(key, imageUri, cancellationToken);
+    }
+
     private static bool IsBlockedUri(Uri uri)
     {
         if (BlockedHosts.Contains(uri.Host))
@@ -123,25 +145,33 @@ public sealed class CardImageService(HttpClient httpClient) : ICardImageService
         Uri imageUri,
         CancellationToken cancellationToken)
     {
-        var extension = Path.GetExtension(imageUri.AbsolutePath);
-        if (string.IsNullOrWhiteSpace(extension) || !AllowedExtensions.Contains(extension))
-        {
-            extension = ".img";
-        }
-
         var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(cardId + imageUri.AbsoluteUri)))[..16];
-        var fileName = $"card_{hash}{extension}";
-        var filePath = Path.Combine(FileSystem.AppDataDirectory, fileName);
+        var filePrefix = $"card_{hash}";
+        var cachedPath = AllowedExtensions
+            .Append(".img")
+            .Select(extension => Path.Combine(FileSystem.AppDataDirectory, filePrefix + extension))
+            .FirstOrDefault(IsUsableCachedImage);
 
-        if (File.Exists(filePath) && new FileInfo(filePath).Length > 0)
-        {
-            return filePath;
-        }
+        if (cachedPath is not null)
+            return cachedPath;
 
+        var filePath = string.Empty;
         try
         {
-            using var response = await httpClient.GetAsync(imageUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, imageUri);
+            if (string.Equals(
+                    imageUri.Host,
+                    "static.wikia.nocookie.net",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                request.Headers.Referrer = new Uri("https://witcher.fandom.com/");
+            }
+
+            using var response = await httpClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var contentLength = response.Content.Headers.ContentLength;
@@ -153,6 +183,15 @@ public sealed class CardImageService(HttpClient httpClient) : ICardImageService
                 return null;
             }
 
+            var extension = GetImageExtension(
+                response.Content.Headers.ContentType?.MediaType) ??
+                GetImageExtension(Path.GetExtension(imageUri.AbsolutePath)) ??
+                ".img";
+            filePath = Path.Combine(FileSystem.AppDataDirectory, filePrefix + extension);
+
+            if (IsUsableCachedImage(filePath))
+                return filePath;
+
             await using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
             await using var destination = File.Create(filePath);
             await CopyWithLimitAsync(source, destination, MaxImageSize, cancellationToken);
@@ -161,20 +200,73 @@ public sealed class CardImageService(HttpClient httpClient) : ICardImageService
         }
         catch (HttpRequestException exception)
         {
-#if DEBUG
-            System.Diagnostics.Debug.WriteLine($"[INFESTCard][Image] Descarga fallida: {exception.Message}");
-#endif
-            TryDelete(filePath);
+        Console.WriteLine(
+            $"[INFESTCard][Image] Descarga fallida desde {imageUri.Host}: {exception.Message}");
+        TryDelete(filePath);
+        return null;
+    }
+    catch (IOException exception)
+    {
+        Console.WriteLine(
+            $"[INFESTCard][Image] Guardado fallido para {imageUri.Host}: {exception.Message}");
+        TryDelete(filePath);
+        return null;
+    }
+}
+
+private static bool IsUsableCachedImage(string path)
+{
+    if (!File.Exists(path) || new FileInfo(path).Length == 0)
+        return false;
+
+    var extension = Path.GetExtension(path);
+    if (string.Equals(extension, ".img", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(extension, ".svg", StringComparison.OrdinalIgnoreCase))
+    {
+        return true;
+    }
+
+    Span<byte> header = stackalloc byte[12];
+    using var stream = File.OpenRead(path);
+    var bytesRead = stream.Read(header);
+    if (bytesRead < 2)
+        return false;
+
+    return extension.ToLowerInvariant() switch
+    {
+        ".png" => bytesRead >= 8 &&
+                   header[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+        ".jpg" or ".jpeg" => header[0] == 255 && header[1] == 216 && header[2] == 255,
+        ".webp" => bytesRead >= 12 &&
+                    header[..4].SequenceEqual("RIFF"u8) &&
+                    header[8..12].SequenceEqual("WEBP"u8),
+        ".gif" => bytesRead >= 6 &&
+                   (header[..6].SequenceEqual("GIF87a"u8) ||
+                    header[..6].SequenceEqual("GIF89a"u8)),
+        ".bmp" => header[0] == (byte)'B' && header[1] == (byte)'M',
+        _ => false
+    };
+}
+
+private static string? GetImageExtension(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
             return null;
-        }
-        catch (IOException exception)
+
+        var extension = value.ToLowerInvariant() switch
         {
-#if DEBUG
-            System.Diagnostics.Debug.WriteLine($"[INFESTCard][Image] Guardado fallido: {exception.Message}");
-#endif
-            TryDelete(filePath);
-            return null;
-        }
+            "image/jpeg" or ".jpg" or ".jpeg" => ".jpg",
+            "image/png" or ".png" => ".png",
+            "image/webp" or ".webp" => ".webp",
+            "image/gif" or ".gif" => ".gif",
+            "image/bmp" or ".bmp" => ".bmp",
+            "image/svg+xml" or ".svg" => ".svg",
+            _ => null
+        };
+
+        return extension is not null && AllowedExtensions.Contains(extension)
+            ? extension
+            : null;
     }
 
     private static async Task CopyWithLimitAsync(Stream source, Stream destination, long maxBytes, CancellationToken ct)

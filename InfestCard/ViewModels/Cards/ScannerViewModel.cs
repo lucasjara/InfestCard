@@ -59,14 +59,15 @@ public partial class ScannerViewModel : BaseViewModel
         StatusMessage = $"QR detectado ({acceptedCode.Length} caracteres). Procesando...";
         OnPropertyChanged(nameof(StatusMessage));
 
-        System.Diagnostics.Debug.WriteLine(
-            $"[INFESTCard][QR] Procesando payload. Longitud: {acceptedCode.Length}. " +
-            $"Inicio: {acceptedCode[..Math.Min(acceptedCode.Length, 120)]}");
-
-try
+        var currentOperation = "consultar los datos del QR";
+        try
         {
             var card = await cardApiService.GetCardFromQrAsync(acceptedCode);
+
+            currentOperation = "preparar la imagen de la carta";
             card = await cardImageService.PrepareImageAsync(card);
+
+            currentOperation = "guardar la carta";
             await cardStorageService.SaveCardAsync(card);
 
             DetectedCode = acceptedCode;
@@ -76,28 +77,39 @@ try
             OnPropertyChanged(nameof(DetectedCardName));
             OnPropertyChanged(nameof(StatusMessage));
 
+            currentOperation = "cerrar el escáner";
             await appNavigationService.CloseScannerAsync();
         }
         catch (Exception exception) when (exception is InvalidDataException or JsonException)
         {
             ErrorMessage = exception.Message;
             StatusMessage = "No se pudo procesar la carta.";
+            ResumeDetectionAfterFailure();
             OnPropertyChanged(nameof(StatusMessage));
             OnPropertyChanged(nameof(ErrorMessage));
             System.Diagnostics.Debug.WriteLine(exception);
         }
         catch (Exception exception)
         {
-            ErrorMessage = $"No se pudo guardar la carta: {exception.Message}";
-            StatusMessage = "Ocurrió un error al guardar la carta.";
+            ErrorMessage = $"No se pudo {currentOperation} ({exception.GetType().Name}): {exception.Message}";
+            StatusMessage = $"Ocurrió un error al {currentOperation}.";
+            ResumeDetectionAfterFailure();
             OnPropertyChanged(nameof(StatusMessage));
             OnPropertyChanged(nameof(ErrorMessage));
-            System.Diagnostics.Debug.WriteLine(exception);
+            System.Diagnostics.Debug.WriteLine(
+                $"[INFESTCard][QR] Falló la operación '{currentOperation}': {exception}");
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private void ResumeDetectionAfterFailure()
+    {
+        qrScannerService.ResetAcceptedCode();
+        IsDetecting = true;
+        OnPropertyChanged(nameof(IsDetecting));
     }
 
     private async Task InitializeAsync()
